@@ -1,0 +1,292 @@
+import { fromCents, toCents } from "../domain/money";
+import type {
+  Cents,
+  Envelope,
+  EnvelopeGroup,
+  Membership,
+  Profile,
+  Role,
+  Summary,
+  Transaction,
+  Transfer,
+} from "../domain/types";
+import { supabase } from "./client";
+
+/**
+ * Every call the web app makes to the database, matching the iPhone app's
+ * BudgetRepository: plain table writes where one statement is enough, and the
+ * same stored procedures where several rows move together.
+ */
+
+interface Failure {
+  message: string;
+  code?: string;
+}
+
+export class RequestError extends Error {
+  code: string | undefined;
+  constructor({ message, code }: Failure) {
+    super(message);
+    this.code = code;
+  }
+}
+
+/** The request never got an answer, so a write may or may not have landed. */
+export const isDropped = (error: unknown) =>
+  error instanceof RequestError && !error.code && /fetch|network|load failed/i.test(error.message);
+
+function unwrap<T>({ data, error }: { data: T; error: Failure | null }): NonNullable<T> {
+  if (error) throw new RequestError(error);
+  return data as NonNullable<T>;
+}
+
+/** The API returns at most 1,000 rows and says nothing when it stops short. */
+const PAGE = 1000;
+
+async function allPages<Row>(
+  page: (from: number, to: number) => PromiseLike<{ data: Row[] | null; error: Failure | null }>,
+): Promise<Row[]> {
+  const rows: Row[] = [];
+  for (;;) {
+    const batch = unwrap(await page(rows.length, rows.length + PAGE - 1));
+    rows.push(...batch);
+    if (batch.length < PAGE) return rows;
+  }
+}
+
+/**
+ * Row level security doesn't reject an update or delete it won't allow; it
+ * matches nothing and succeeds. Asking for the touched rows back turns that
+ * into an error someone can see.
+ */
+function requireChange(result: { data: unknown[] | null; error: Failure | null }) {
+  if (unwrap(result).length === 0) {
+    throw new RequestError({
+      message: "That didn't save. It may have been deleted, or your access to this budget changed.",
+    });
+  }
+}
+
+// Reads -----------------------------------------------------------------------
+
+export async function currentBudgetId(): Promise<string | null> {
+  const { data, error } = await supabase.rpc("current_budget_id");
+  if (error) throw new RequestError(error);
+  return data ?? null;
+}
+
+export async function memberships(): Promise<Membership[]> {
+  const rows = unwrap(
+    await supabase.from("my_budgets").select("id, name, role").order("joined_at"),
+  );
+  return rows.map((r) => ({ id: r.id, name: r.name, role: r.role as Role }));
+}
+
+export async function profile(userId: string): Promise<Profile | null> {
+  const rows = unwrap(
+    await supabase
+      .from("profiles")
+      .select("id, first_name, last_name, email, theme")
+      .eq("id", userId)
+      .limit(1),
+  );
+  const row = rows[0];
+  return row
+    ? {
+        id: row.id,
+        firstName: row.first_name,
+        lastName: row.last_name,
+        email: row.email,
+        theme: row.theme === "dark" ? "dark" : "light",
+      }
+    : null;
+}
+
+export async function timezone(budgetId: string): Promise<string | null> {
+  const rows = unwrap(
+    await supabase.from("budgets").select("timezone").eq("id", budgetId).limit(1),
+  );
+  return rows[0]?.timezone ?? null;
+}
+
+export async function summary(budgetId: string): Promise<Summary> {
+  const rows = unwrap(
+    await supabase
+      .from("budget_summary")
+      .select("balance, unallocated")
+      .eq("budget_id", budgetId)
+      .limit(1),
+  );
+  const row = rows[0];
+  if (!row) throw new RequestError({ message: "This budget couldn't be read." });
+  return { balance: toCents(row.balance), unallocated: toCents(row.unallocated) };
+}
+
+export async function envelopes(budgetId: string): Promise<Envelope[]> {
+  const rows = unwrap(
+    await supabase
+      .from("envelope_balances")
+      .select("id, name, icon_key, funded, spent, group_id")
+      .eq("budget_id", budgetId)
+      .order("sort_order"),
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    iconKey: r.icon_key,
+    funded: toCents(r.funded),
+    spent: toCents(r.spent),
+    groupId: r.group_id,
+  }));
+}
+
+export async function groups(budgetId: string): Promise<EnvelopeGroup[]> {
+  return unwrap(
+    await supabase
+      .from("envelope_groups")
+      .select("id, name")
+      .eq("budget_id", budgetId)
+      .order("sort_order")
+      .order("created_at"),
+  );
+}
+
+export async function transactions(budgetId: string): Promise<Transaction[]> {
+  const rows = await allPages((from, to) =>
+    supabase
+      .from("transactions")
+      .select(
+        "id, envelope_id, name, note, amount, occurred_at, group_id, auto_posted, income_allocations(envelope_id, amount)",
+      )
+      .eq("budget_id", budgetId)
+      .order("occurred_at", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    envelopeId: r.envelope_id,
+    name: r.name,
+    note: r.note,
+    amount: toCents(r.amount),
+    occurredAt: r.occurred_at,
+    at: Date.parse(r.occurred_at),
+    groupId: r.group_id,
+    autoPosted: r.auto_posted ?? false,
+    allocations: (r.income_allocations ?? [])
+      .map((a: { envelope_id: string; amount: number }) => ({
+        envelopeId: a.envelope_id,
+        amount: toCents(a.amount),
+      }))
+      .sort((a: { amount: Cents }, b: { amount: Cents }) => b.amount - a.amount),
+  }));
+}
+
+export async function transfers(budgetId: string): Promise<Transfer[]> {
+  const rows = await allPages((from, to) =>
+    supabase
+      .from("envelope_transfers")
+      .select("id, from_envelope, to_envelope, amount, created_at, kind")
+      .eq("budget_id", budgetId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    from: r.from_envelope,
+    to: r.to_envelope,
+    amount: toCents(r.amount),
+    at: Date.parse(r.created_at),
+    kind: r.kind === "opening" ? "opening" : "move",
+  }));
+}
+
+// Writes ----------------------------------------------------------------------
+
+export interface EntryFields {
+  envelopeId: string | null;
+  name: string;
+  note: string | null;
+  /** Signed. */
+  amount: Cents;
+  occurredAt: string;
+}
+
+const row = (f: EntryFields) => ({
+  envelope_id: f.envelopeId,
+  name: f.name,
+  note: f.note,
+  amount: fromCents(f.amount),
+  occurred_at: f.occurredAt,
+});
+
+/**
+ * The id is made by the form and kept across retries, so pressing Save again
+ * after a dropped connection can't log the same purchase twice. If the first
+ * attempt did land, the second updates it to what the form says now.
+ */
+export async function addTransaction(budgetId: string, id: string, fields: EntryFields) {
+  const { error } = await supabase
+    .from("transactions")
+    .insert({ id, budget_id: budgetId, ...row(fields) });
+  if (error?.code === "23505") return updateTransaction(id, fields);
+  if (error) throw new RequestError(error);
+}
+
+export async function updateTransaction(id: string, fields: EntryFields) {
+  requireChange(await supabase.from("transactions").update(row(fields)).eq("id", id).select("id"));
+}
+
+export async function deleteTransaction(id: string) {
+  requireChange(await supabase.from("transactions").delete().eq("id", id).select("id"));
+}
+
+export interface SplitFields {
+  name: string;
+  note: string | null;
+  /** Positive amounts; the database stores them as money out. */
+  parts: { envelopeId: string | null; amount: Cents }[];
+  occurredAt: string;
+}
+
+const splitArgs = (f: SplitFields) => ({
+  p_name: f.name,
+  p_parts: f.parts.map((p) => ({ envelope_id: p.envelopeId, amount: fromCents(p.amount) })),
+  p_occurred_at: f.occurredAt,
+  p_note: f.note,
+});
+
+async function call(name: string, args: Record<string, unknown>) {
+  const { error } = await supabase.rpc(name, args);
+  if (error) throw new RequestError(error);
+}
+
+export const addSplit = (budgetId: string, fields: SplitFields) =>
+  call("create_split_transaction", { p_budget: budgetId, ...splitArgs(fields) });
+
+/** Swaps every part in one step, keeping the purchase's id. */
+export const replaceSplit = (groupId: string, fields: SplitFields) =>
+  call("replace_split_transaction", { p_group: groupId, ...splitArgs(fields) });
+
+export async function deleteSplit(groupId: string) {
+  // Straight to the table rather than delete_transaction_group, which can't
+  // say when it deleted nothing.
+  requireChange(
+    await supabase.from("transactions").delete().eq("group_id", groupId).select("id"),
+  );
+}
+
+/** Null on either side means unallocated. */
+export const transfer = (from: string | null, to: string | null, amount: Cents) =>
+  call("transfer_funds", { p_from: from, p_to: to, p_amount: fromCents(amount) });
+
+export const setActiveBudget = (budgetId: string) =>
+  call("set_active_budget", { p_budget: budgetId });
+
+/** How an address already signs in: "email", "google", "apple". Null when unknown. */
+export async function accountProviders(email: string): Promise<string[] | null> {
+  const { data } = await supabase.rpc("account_providers", { p_email: email });
+  return Array.isArray(data) && data.length > 0 ? data : null;
+}

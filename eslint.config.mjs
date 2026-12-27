@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     "public/scrollcraft/**",
     // Gitignored scroll-craft workspace: raw generations, lab shots, prep scripts.
     "scrollcraft/**",
+    // The web app is its own project with its own checks.
+    "webapp/**",
   ]),
   {
     rules: {
