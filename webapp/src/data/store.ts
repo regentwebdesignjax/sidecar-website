@@ -1,0 +1,293 @@
+import type { RealtimeChannel } from "@supabase/supabase-js";
+import { type Cycle, cycles } from "../domain/cycle";
+import { budgetZone } from "../domain/dates";
+import type {
+  Envelope,
+  EnvelopeGroup,
+  Membership,
+  Profile,
+  Summary,
+  Transaction,
+  Transfer,
+} from "../domain/types";
+import { supabase } from "./client";
+import * as repo from "./repo";
+
+export interface Budget {
+  id: string;
+  name: string;
+  canEdit: boolean;
+  zone: string;
+  summary: Summary;
+  envelopes: Envelope[];
+  envelopesById: Map<string, Envelope>;
+  cycles: Map<string, Cycle>;
+  groups: EnvelopeGroup[];
+  transactions: Transaction[];
+  transfers: Transfer[];
+}
+
+export interface State {
+  /**
+   * loading  nothing to show yet
+   * ready    a budget is on screen
+   * empty    signed in, and this account has no budget
+   * failed   the first load didn't work
+   */
+  status: "loading" | "ready" | "empty" | "failed";
+  profile: Profile | null;
+  memberships: Membership[];
+  budget: Budget | null;
+  /** Changes from other devices are arriving by themselves. */
+  live: boolean;
+  /** Something the person should be told that isn't about what they just did. */
+  notice: string | null;
+}
+
+const initial: State = {
+  status: "loading",
+  profile: null,
+  memberships: [],
+  budget: null,
+  live: false,
+  notice: null,
+};
+
+const RETRY_DELAYS = [1000, 2000, 4000];
+/** One edit can touch several tables; let it land as one reload. */
+const COALESCE_MS = 400;
+/** How often to check for changes while live updates are down. */
+const FALLBACK_MS = 60_000;
+
+const WATCHED = [
+  "transactions",
+  "envelopes",
+  "budgets",
+  "scheduled_items",
+  "budget_members",
+  "envelope_groups",
+];
+
+/**
+ * The one copy of the budget the screens read, and the web counterpart of the
+ * iPhone app's BudgetStore. Every change is followed by a reload rather than
+ * patched in place: balances are worked out by the database, so re-reading is
+ * what keeps the screen honest.
+ */
+class BudgetStore {
+  private state = initial;
+  private listeners = new Set<() => void>();
+  private userId: string | null = null;
+  /** Bumped by every load; one that finishes after a newer one started is dropped. */
+  private generation = 0;
+  private failures = 0;
+  private retry: ReturnType<typeof setTimeout> | undefined;
+  private coalesce: ReturnType<typeof setTimeout> | undefined;
+  private fallback: ReturnType<typeof setInterval> | undefined;
+  private budgetChannel: { id: string; channel: RealtimeChannel } | null = null;
+  private memberChannel: RealtimeChannel | null = null;
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+  snapshot = () => this.state;
+
+  private set(next: Partial<State>) {
+    this.state = { ...this.state, ...next };
+    this.listeners.forEach((listener) => listener());
+  }
+
+  start(userId: string) {
+    if (this.userId === userId) return;
+    this.stop();
+    this.userId = userId;
+    this.watchMembership(userId);
+    document.addEventListener("visibilitychange", this.onVisible);
+    window.addEventListener("online", this.reload);
+    this.fallback = setInterval(() => {
+      if (!this.state.live && !document.hidden) void this.load();
+    }, FALLBACK_MS);
+    void this.load();
+  }
+
+  /** Forgets everything, so the next account here can't be shown any of it. */
+  stop() {
+    this.generation += 1;
+    this.failures = 0;
+    this.userId = null;
+    clearTimeout(this.retry);
+    clearTimeout(this.coalesce);
+    clearInterval(this.fallback);
+    document.removeEventListener("visibilitychange", this.onVisible);
+    window.removeEventListener("online", this.reload);
+    if (this.budgetChannel) void supabase.removeChannel(this.budgetChannel.channel);
+    if (this.memberChannel) void supabase.removeChannel(this.memberChannel);
+    this.budgetChannel = null;
+    this.memberChannel = null;
+    this.set(initial);
+  }
+
+  /** A laptop waking up has missed whatever happened while it slept. */
+  private onVisible = () => {
+    if (!document.hidden) void this.load();
+  };
+
+  reload = () => void this.load();
+
+  clearNotice = () => this.set({ notice: null });
+
+  async load(): Promise<void> {
+    const userId = this.userId;
+    if (!userId) return;
+    const generation = ++this.generation;
+    const stale = () => generation !== this.generation;
+    clearTimeout(this.retry);
+
+    try {
+      // If an expired sign-in can't be refreshed, the client still sends each
+      // request, as signed out, and a signed-out request is told there is no
+      // budget. So confirm the session before believing any answer.
+      const { data, error } = await supabase.auth.getSession();
+      if (stale()) return;
+      if (error || !data.session) throw error ?? new Error("Couldn't reach your account.");
+
+      const [budgetId, profile, memberships] = await Promise.all([
+        repo.currentBudgetId(),
+        repo.profile(userId),
+        repo.memberships(),
+      ]);
+      if (stale()) return;
+
+      const previous = this.state.budget;
+      if (previous && !memberships.some((m) => m.id === previous.id)) {
+        this.set({ notice: `You no longer have access to ${previous.name}.` });
+      }
+
+      const membership = memberships.find((m) => m.id === budgetId);
+      if (!budgetId || !membership) {
+        if (memberships.length > 0) throw new Error("Couldn't load your budget.");
+        this.failures = 0;
+        this.watchBudget(null);
+        this.set({ status: "empty", profile, memberships, budget: null });
+        return;
+      }
+
+      // Watching starts before reading, so a change made in between is heard.
+      this.watchBudget(budgetId);
+
+      const [zone, summary, envelopes, groups, transactions, transfers] = await Promise.all([
+        repo.timezone(budgetId),
+        repo.summary(budgetId),
+        repo.envelopes(budgetId),
+        repo.groups(budgetId),
+        repo.transactions(budgetId),
+        repo.transfers(budgetId),
+      ]);
+      if (stale()) return;
+
+      this.failures = 0;
+      // Applied together, so the screen never mixes two loads' numbers.
+      this.set({
+        status: "ready",
+        profile,
+        memberships,
+        budget: {
+          id: budgetId,
+          name: membership.name,
+          canEdit: membership.role !== "viewer",
+          zone: budgetZone(zone),
+          summary,
+          envelopes,
+          envelopesById: new Map(envelopes.map((e) => [e.id, e])),
+          cycles: cycles(envelopes, transactions, transfers),
+          groups,
+          transactions,
+          transfers,
+        },
+      });
+    } catch {
+      if (!stale()) this.loadFailed();
+    }
+  }
+
+  /** What's on screen stays there; the load tries again shortly. */
+  private loadFailed() {
+    const delay = RETRY_DELAYS[this.failures];
+    if (delay !== undefined) {
+      this.failures += 1;
+      this.retry = setTimeout(this.reload, delay);
+      return;
+    }
+    this.failures = 0;
+    if (this.state.budget) {
+      this.set({ notice: "Couldn't refresh. These numbers may be out of date." });
+    } else {
+      this.set({ status: "failed" });
+    }
+  }
+
+  tryAgain = () => {
+    this.set({ status: "loading" });
+    void this.load();
+  };
+
+  async switchBudget(id: string) {
+    await repo.setActiveBudget(id);
+    await this.load();
+  }
+
+  // Live updates ----------------------------------------------------------------
+
+  private changed = () => {
+    clearTimeout(this.coalesce);
+    this.coalesce = setTimeout(this.reload, COALESCE_MS);
+  };
+
+  private watchBudget(id: string | null) {
+    if (this.budgetChannel?.id === id) return;
+    if (this.budgetChannel) void supabase.removeChannel(this.budgetChannel.channel);
+    this.budgetChannel = null;
+    this.set({ live: false });
+    if (!id) return;
+
+    let channel = supabase.channel(`budget:${id}`);
+    for (const table of WATCHED) {
+      const column = table === "budgets" ? "id" : "budget_id";
+      channel = channel.on(
+        "postgres_changes",
+        { event: "*", schema: "public", table, filter: `${column}=eq.${id}` },
+        this.changed,
+      );
+    }
+    this.budgetChannel = { id, channel };
+    let joinedBefore = false;
+    channel.subscribe((status) => {
+      if (this.budgetChannel?.channel !== channel) return;
+      const live = status === "SUBSCRIBED";
+      // Rejoining after a gap: whatever changed meanwhile was never announced.
+      if (live && joinedBefore) this.changed();
+      joinedBefore ||= live;
+      this.set({ live });
+    });
+  }
+
+  /** Follows this account, so being added to or removed from a budget shows. */
+  private watchMembership(userId: string) {
+    this.memberChannel = supabase
+      .channel(`memberships:${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "budget_members",
+          filter: `user_id=eq.${userId}`,
+        },
+        this.changed,
+      )
+      .subscribe();
+  }
+}
+
+export const store = new BudgetStore();

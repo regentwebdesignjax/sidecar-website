@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* The web app is a separate project with its own stylesheet. */
+@source not "../webapp";
+
 /* ---------------------------------------------------------------------------
    Sidecar design tokens.
 

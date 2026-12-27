@@ -7,6 +7,9 @@ and hosted on Netlify.
 The site also carries three pages App Store Connect requires to resolve publicly
 before review: `/privacy`, `/terms` and `/support`.
 
+The web app, where people sign in and manage their budget, is a separate project
+in [`webapp/`](webapp/README.md) with its own Netlify site.
+
 ## Running it
 
 ```bash

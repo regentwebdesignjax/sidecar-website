@@ -1,0 +1,201 @@
+import { type ReactNode, createContext, useContext, useEffect, useRef, useState } from "react";
+import { isDropped } from "../data/repo";
+import { type Budget, store } from "../data/store";
+import { editAmount, money, signedMoney } from "../domain/money";
+import { type Cents, remaining } from "../domain/types";
+import { Icon } from "./icons";
+
+/** What the side panel is showing. */
+export type PanelRoute =
+  | { kind: "add"; envelopeId?: string }
+  | { kind: "edit"; transactionId: string }
+  | { kind: "move"; to?: string }
+  | { kind: "envelope"; envelopeId: string };
+
+export interface Shell {
+  budget: Budget;
+  open: (route: PanelRoute) => void;
+  close: () => void;
+  toast: (message: string) => void;
+  /** A form with something typed in it, so it isn't thrown away by accident. */
+  setDirty: (dirty: boolean) => void;
+}
+
+export const ShellContext = createContext<Shell | null>(null);
+
+export function useShell(): Shell {
+  const shell = useContext(ShellContext);
+  if (!shell) throw new Error("useShell outside the app shell");
+  return shell;
+}
+
+export function Money({ cents, signed }: { cents: Cents; signed?: boolean }) {
+  return <span className="num">{signed ? signedMoney(cents) : money(cents)}</span>;
+}
+
+export function AmountInput(props: {
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  className?: string;
+  autoFocus?: boolean;
+  invalid?: boolean;
+}) {
+  return (
+    <span className={`amount ${props.className ?? ""}`}>
+      <span aria-hidden="true">$</span>
+      <input
+        inputMode="decimal"
+        autoComplete="off"
+        placeholder="0"
+        aria-label={props.label}
+        aria-invalid={props.invalid || undefined}
+        data-autofocus={props.autoFocus || undefined}
+        value={props.value}
+        onChange={(e) => props.onChange(editAmount(props.value, e.target.value))}
+      />
+    </span>
+  );
+}
+
+/** Envelopes by group, each with what's left in it. */
+export function EnvelopeSelect(props: {
+  value: string | null;
+  onChange: (id: string | null) => void;
+  label: string;
+  /** What "no envelope" is called here, when it can be chosen at all. */
+  none?: string;
+  hideLabel?: boolean;
+  disabled?: boolean;
+}) {
+  const { budget } = useShell();
+  const select = (
+    <select
+      aria-label={props.hideLabel ? props.label : undefined}
+      value={props.value ?? ""}
+      disabled={props.disabled}
+      onChange={(e) => props.onChange(e.target.value || null)}
+    >
+      {(props.none || props.value === null) && (
+        <option value="" disabled={!props.none}>
+          {props.none ?? "Pick an envelope"}
+        </option>
+      )}
+      {sections(budget).map((section) => (
+        <optgroup key={section.id} label={section.name}>
+          {section.envelopes.map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.name} ({money(remaining(e))})
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
+  );
+  if (props.hideLabel) return select;
+  return (
+    <label className="field">
+      <span>{props.label}</span>
+      {select}
+    </label>
+  );
+}
+
+/**
+ * The budget's groups that have envelopes, in order. One whose group has gone
+ * shows in the first, as on the phone, rather than nowhere.
+ */
+export function sections(budget: Budget) {
+  if (budget.groups.length === 0) {
+    return [{ id: "all", name: "Envelopes", envelopes: budget.envelopes }];
+  }
+  const known = new Set(budget.groups.map((g) => g.id));
+  return budget.groups
+    .map((group, index) => ({
+      ...group,
+      envelopes: budget.envelopes.filter(
+        (e) =>
+          e.groupId === group.id || (index === 0 && (e.groupId === null || !known.has(e.groupId))),
+      ),
+    }))
+    .filter((section) => section.envelopes.length > 0);
+}
+
+/**
+ * Runs a write: one at a time, with a failure kept beside the button that
+ * caused it. `repeatable` says that trying again can't do the thing twice.
+ */
+export function useSave() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const running = useRef(false);
+
+  async function save(
+    work: () => Promise<void>,
+    { repeatable = false }: { repeatable?: boolean } = {},
+  ): Promise<boolean> {
+    if (running.current) return false;
+    running.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+      return true;
+    } catch (e) {
+      setError(
+        !isDropped(e)
+          ? e instanceof Error
+            ? e.message
+            : "That didn't save."
+          : repeatable
+            ? "The connection dropped. Check you're online and try again."
+            : "The connection dropped, so this may or may not have saved. Check your numbers before trying again.",
+      );
+      return false;
+    } finally {
+      running.current = false;
+      setBusy(false);
+      void store.load();
+    }
+  }
+
+  return { busy, error, setError, save };
+}
+
+export function ErrorNote({ children }: { children: ReactNode }) {
+  return children ? (
+    <p className="error" role="alert">
+      {children}
+    </p>
+  ) : null;
+}
+
+/** The side panel's frame: takes focus when it opens, gives it back after. */
+export function Panel({ title, children }: { title: string; children: ReactNode }) {
+  const { close } = useShell();
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const before = document.activeElement;
+    const panel = ref.current!;
+    (panel.querySelector<HTMLElement>("[data-autofocus]") ?? panel).focus();
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected) before.focus();
+    };
+  }, []);
+
+  return (
+    <>
+      <div className="scrim" onClick={close} />
+      <aside className="panel" ref={ref} tabIndex={-1} role="dialog" aria-label={title}>
+        <header>
+          <h2>{title}</h2>
+          <button className="icon-button" onClick={close} aria-label="Close">
+            <Icon name="close" size={18} />
+          </button>
+        </header>
+        {children}
+      </aside>
+    </>
+  );
+}
