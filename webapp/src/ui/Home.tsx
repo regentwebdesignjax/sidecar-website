@@ -45,10 +45,22 @@ export function Home({
         <NeedsALook />
         <div className="groups">
           {budget.envelopes.length === 0 && (
-            <p className="muted">No envelopes yet. Create your first one in the iPhone app.</p>
+            <p className="muted">
+              No envelopes yet.
+              {budget.canEdit && " Make one for each thing you set money aside for."}
+            </p>
           )}
           {budget.envelopes.length > 0 &&
             sections(budget).map((section) => <Section key={section.id} section={section} />)}
+          {budget.canEdit && (
+            <div className="actions manage">
+              <button onClick={() => open({ kind: "envelope-form" })}>
+                <Icon name="plus" size={18} />
+                New envelope
+              </button>
+              <button onClick={() => open({ kind: "groups" })}>Groups and order</button>
+            </div>
+          )}
         </div>
         <Latest onSeeAll={onSeeAll} />
       </div>
