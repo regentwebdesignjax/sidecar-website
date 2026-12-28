@@ -128,6 +128,8 @@ function usePath(): [string, (path: string) => void] {
 
 function Main({ state, budget }: { state: State; budget: Budget }) {
   const [path, go] = usePath();
+  /** Counts trips through the navigation, so Home pressed while funding goes back to Home. */
+  const [visits, setVisits] = useState(0);
   const page = PAGES.find((p) => p.path === path) ?? PAGES[0]!;
   const [panel, setPanel] = useState<PanelRoute | null>(null);
   const [message, setMessage] = useState<{ text: string } | null>(null);
@@ -150,9 +152,11 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
   const profile = state.profile;
   const name =
     [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || profile?.email || "You";
-  const initials = profile?.firstName
-    ? `${profile.firstName[0]}${profile.lastName?.[0] ?? ""}`.toUpperCase()
-    : name[0]!.toUpperCase();
+  // Spread, not indexed: an emoji is two code units and must not be cut in half.
+  const initial = (text: string | undefined) => [...(text ?? "")][0] ?? "";
+  const initials = (
+    initial(profile?.firstName) + initial(profile?.lastName) || initial(name)
+  ).toUpperCase();
   const liveText = state.live ? "Live with your phone" : "Syncs every minute";
 
   const shell = useMemo<Shell>(
@@ -212,6 +216,7 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
     if (!mayLeave()) return;
     dirty.current = false;
     setPanel(null);
+    setVisits((n) => n + 1);
     go(to);
   }
 
@@ -303,7 +308,11 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
           {page.path === "/activity" ? (
             <Activity />
           ) : (
-            <Home firstName={profile?.firstName ?? null} onSeeAll={() => visit("/activity")} />
+            <Home
+              key={visits}
+              firstName={profile?.firstName ?? null}
+              onSeeAll={() => visit("/activity")}
+            />
           )}
         </main>
 
