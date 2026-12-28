@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import * as repo from "../data/repo";
 import { store } from "../data/store";
-import { dayLabel, dayOf } from "../domain/dates";
+import { type Day, dayLabel, dayOf, instantOn, shortDay } from "../domain/dates";
 import { type Direction, type Entry, envelopeLabel, ledgerDays } from "../domain/ledger";
 import { money } from "../domain/money";
+import { lastPayday, spendingSince } from "../domain/overview";
 import { kindOf } from "../domain/types";
 import { Icon } from "./icons";
-import { EnvelopeSelect, Money, useShell } from "./shared";
+import { EnvelopeSelect, Money, PageHead, describeEntry, useShell } from "./shared";
 
 const DIRECTIONS: { id: Direction; label: string }[] = [
   { id: "all", label: "Everything" },
@@ -50,9 +51,7 @@ export function Activity() {
 
   return (
     <>
-      <div className="section-head">
-        <h1>Activity</h1>
-      </div>
+      <PageHead title="Activity" />
       <div className="filters">
         <label className="search">
           <Icon name="search" size={18} />
@@ -80,52 +79,100 @@ export function Activity() {
         </div>
         <EnvelopeSelect
           hideLabel
+          namesOnly
           label="Envelope"
           none="All envelopes"
           value={envelopeId}
           onChange={setEnvelopeId}
         />
       </div>
-      <p className="muted result-count" role="status">
-        {filtered &&
-          (count === 0
-            ? "Nothing matches."
-            : `${count} ${count === 1 ? "entry" : "entries"}, ${money(total)} in total`)}
-        {!filtered && count === 0 && "Nothing here yet."}
-      </p>
-
-      {visible.length > 0 && (
-        <table className="ledger">
-          <thead>
-            <tr>
-              <th scope="col">Merchant</th>
-              <th scope="col">Envelope</th>
-              <th scope="col" className="right">
-                Amount
-              </th>
-            </tr>
-          </thead>
+      <div className="activity">
+        <div>
+          <p className="muted result-count" role="status">
+            {filtered &&
+              (count === 0
+                ? "Nothing matches."
+                : `${count} ${count === 1 ? "entry" : "entries"}, ${money(total)} in total`)}
+            {!filtered && count === 0 && "Nothing here yet."}
+          </p>
           {visible.map((d) => (
-            <tbody key={d.day}>
-              <tr className="day">
-                <th scope="rowgroup" colSpan={2}>
-                  {dayLabel(d.day, today)}
-                </th>
-                <td className="right">Balance {money(d.balance)}</td>
-              </tr>
-              {d.entries.map((entry) => (
-                <Row key={entry.id} entry={entry} />
-              ))}
-            </tbody>
+            <section className="day" key={d.day}>
+              <div className="day-head">
+                <h2>{dayLabel(d.day, today)}</h2>
+                <span className="num">Balance {money(d.balance)}</span>
+              </div>
+              <ul className="ledger">
+                {d.entries.map((entry) => (
+                  <Row key={entry.id} entry={entry} />
+                ))}
+              </ul>
+            </section>
           ))}
-        </table>
-      )}
-      {visible.length < days.length && (
-        <button className="more" onClick={() => setLimit(limit + PAGE)}>
-          Show earlier entries
-        </button>
-      )}
+          {visible.length < days.length && (
+            <button className="more" onClick={() => setLimit(limit + PAGE)}>
+              Show earlier entries
+            </button>
+          )}
+        </div>
+        <SpendingRail today={today} />
+      </div>
     </>
+  );
+}
+
+const BARS = 6;
+
+/** Spending since the last payday, or this month when no paycheck has funded an envelope. */
+function SpendingRail({ today }: { today: Day }) {
+  const { budget } = useShell();
+  const { payday, spending } = useMemo(() => {
+    const payday = lastPayday(budget.transactions);
+    const since = payday ?? instantOn(`${today.slice(0, 7)}-01`, 0, budget.zone);
+    return { payday, spending: spendingSince(budget.transactions, since) };
+  }, [budget, today]);
+  const top = spending.byEnvelope.slice(0, BARS);
+
+  return (
+    <aside className="rail" aria-label="Spending">
+      <section className="box">
+        <div className="box-head">
+          <h2>{payday === null ? "This month" : "Since payday"}</h2>
+          {payday !== null && <small>{shortDay(dayOf(payday, budget.zone), today)}</small>}
+        </div>
+        <dl className="sums">
+          <dt>Money out</dt>
+          <dd>
+            <Money cents={spending.out} />
+          </dd>
+          <dt>Refunds</dt>
+          <dd className={spending.refunds > 0 ? "pos" : ""}>
+            <Money cents={spending.refunds} signed />
+          </dd>
+          <dt>Net spent</dt>
+          <dd>
+            <Money cents={spending.out - spending.refunds} />
+          </dd>
+        </dl>
+      </section>
+      {top.length > 0 && (
+        <section className="box">
+          <h2>Where it went</h2>
+          <ul className="bars">
+            {top.map(({ envelopeId, spent }) => (
+              <li key={envelopeId ?? "none"}>
+                <span>
+                  {envelopeId === null
+                    ? "No envelope"
+                    : (budget.envelopesById.get(envelopeId)?.name ?? "Deleted envelope")}
+                </span>
+                <Money cents={spent} />
+                <span className="bar" style={{ width: `${(spent / top[0]!.spent) * 100}%` }} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </aside>
   );
 }
 
@@ -135,6 +182,9 @@ function Row({ entry }: { entry: Entry }) {
   const [saving, setSaving] = useState(false);
   const first = entry.parts[0]!;
   const split = entry.parts.length > 1;
+  const { icon, label } = describeEntry(entry, budget);
+  const refund = entry.total > 0 && kindOf(first) !== "income";
+  const sub = [refund && "Refund", first.note].filter(Boolean).join(" · ");
   const shares = split
     ? entry.parts.map((p) => ({
         id: p.id,
@@ -163,70 +213,69 @@ function Row({ entry }: { entry: Entry }) {
   }
 
   return (
-    <>
-      <tr>
-        <td>
-          <button
-            className="entry-name"
-            onClick={() => open({ kind: "edit", transactionId: first.id })}
-          >
-            <b>{entry.name}</b>
-            {first.autoPosted && (
-              <span title="Posted automatically" role="img" aria-label="Posted automatically">
-                <Icon name="clock" size={13} />
-              </span>
-            )}
-            {first.note && <small>{first.note}</small>}
-          </button>
-        </td>
-        <td>
+    <li>
+      <div className="entry">
+        <span className="icon-tile">
+          <Icon name={icon} size={18} />
+        </span>
+        <button
+          className="entry-name"
+          onClick={() => open({ kind: "edit", transactionId: first.id })}
+        >
+          <b>{entry.name}</b>
+          {first.autoPosted && (
+            <span title="Posted automatically" role="img" aria-label="Posted automatically">
+              <Icon name="clock" size={13} />
+            </span>
+          )}
+          {sub && <small>{sub}</small>}
+        </button>
+        <span className="entry-envelope">
           {shares.length > 0 ? (
-            <button
-              className="link"
-              aria-expanded={expanded}
-              onClick={() => setExpanded(!expanded)}
-            >
-              {split ? "Split across" : "Funded"} {shares.length}{" "}
-              {shares.length === 1 ? "envelope" : "envelopes"}
+            <button className="pill" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              <span>
+                {split
+                  ? label
+                  : `Funded ${shares.length} ${shares.length === 1 ? "envelope" : "envelopes"}`}
+              </span>
               <Icon name={expanded ? "up" : "down"} size={14} />
             </button>
-          ) : kindOf(first) === "income" ? (
-            <span className="muted">Income</span>
-          ) : budget.canEdit ? (
-            <EnvelopeSelect
-              hideLabel
-              label={`Envelope for ${entry.name}`}
-              value={first.envelopeId}
-              onChange={recategorise}
-              disabled={saving}
-            />
+          ) : kindOf(first) === "income" || !budget.canEdit ? (
+            <span className="muted">{label}</span>
           ) : (
-            envelopeLabel(first, budget.envelopesById)
+            <span className="pill">
+              <EnvelopeSelect
+                hideLabel
+                namesOnly
+                label={`Envelope for ${entry.name}`}
+                value={first.envelopeId}
+                onChange={recategorise}
+                disabled={saving}
+              />
+              <Icon name="down" size={14} />
+            </span>
           )}
-        </td>
-        <td className={`right ${entry.total > 0 ? "pos" : ""}`}>
+        </span>
+        <span className={`entry-amount ${entry.total > 0 ? "pos" : ""}`}>
           <Money cents={entry.total} signed />
-        </td>
-      </tr>
-      {expanded &&
-        shares.map((s) => (
-          <tr className="share" key={s.id}>
-            <td />
-            <td>{s.name}</td>
-            <td className="right">
+        </span>
+      </div>
+      {expanded && (
+        <ul className="shares">
+          {shares.map((s) => (
+            <li key={s.id}>
+              <span>{s.name}</span>
               <Money cents={s.amount} />
-            </td>
-          </tr>
-        ))}
-      {expanded && unassigned > 0 && (
-        <tr className="share">
-          <td />
-          <td>Stayed unallocated</td>
-          <td className="right">
-            <Money cents={unassigned} />
-          </td>
-        </tr>
+            </li>
+          ))}
+          {unassigned > 0 && (
+            <li>
+              <span>Stayed unallocated</span>
+              <Money cents={unassigned} />
+            </li>
+          )}
+        </ul>
       )}
-    </>
+    </li>
   );
 }

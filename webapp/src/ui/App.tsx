@@ -14,7 +14,7 @@ import { EditEntry, EntryForm } from "./EntryForm";
 import { EnvelopePanel, MovePanel } from "./EnvelopePanels";
 import { Home } from "./Home";
 import { Icon } from "./icons";
-import { type PanelRoute, type Shell, ShellContext } from "./shared";
+import { Panel, type PanelRoute, type Shell, ShellContext } from "./shared";
 import { AuthFrame, SignIn } from "./SignIn";
 
 // This browser only: signing out here mustn't sign the phone out too.
@@ -103,6 +103,12 @@ const PAGES = [
   { path: "/activity", label: "Activity", icon: "ledger" },
 ];
 
+/** Named so people know where to look; they aren't on the web yet. */
+const ON_IPHONE = [
+  { label: "Upcoming", icon: "calendar" },
+  { label: "Reports", icon: "bars" },
+];
+
 function usePath(): [string, (path: string) => void] {
   const [path, setPath] = useState(location.pathname);
   useEffect(() => {
@@ -141,9 +147,18 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
   );
   const toast = useCallback((text: string) => setMessage({ text }), []);
 
+  const profile = state.profile;
+  const name =
+    [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || profile?.email || "You";
+  const initials = profile?.firstName
+    ? `${profile.firstName[0]}${profile.lastName?.[0] ?? ""}`.toUpperCase()
+    : name[0]!.toUpperCase();
+  const liveText = state.live ? "Live with your phone" : "Syncs every minute";
+
   const shell = useMemo<Shell>(
     () => ({
       budget,
+      initials,
       open: show,
       close: () => show(null),
       toast,
@@ -151,7 +166,7 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
         dirty.current = value;
       },
     }),
-    [budget, show, toast],
+    [budget, initials, show, toast],
   );
 
   useEffect(() => {
@@ -193,17 +208,55 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
     };
   }, [panel, show, budget.canEdit]);
 
-  function follow(event: MouseEvent, to: string) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-    event.preventDefault();
+  function visit(to: string) {
     if (!mayLeave()) return;
     dirty.current = false;
     setPanel(null);
     go(to);
   }
 
-  const profile = state.profile;
-  const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ");
+  function follow(event: MouseEvent, to: string) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    visit(to);
+  }
+
+  const links = PAGES.map((p) => (
+    <a
+      key={p.path}
+      href={p.path}
+      aria-current={p === page ? "page" : undefined}
+      onClick={(e) => follow(e, p.path)}
+    >
+      <Icon name={p.icon} />
+      {p.label}
+    </a>
+  ));
+
+  const budgetName =
+    state.memberships.length > 1 ? (
+      <select
+        className="budget-name"
+        aria-label="Budget"
+        title="Switching here switches your iPhone app too"
+        value={budget.id}
+        onChange={(e) => {
+          if (!mayLeave()) return;
+          dirty.current = false;
+          store
+            .switchBudget(e.target.value)
+            .catch(() => toast("Couldn't switch budgets. Try again."));
+        }}
+      >
+        {state.memberships.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.name}
+          </option>
+        ))}
+      </select>
+    ) : (
+      <p className="budget-name">{budget.name}</p>
+    );
 
   return (
     <ShellContext.Provider value={shell}>
@@ -211,65 +264,28 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
         <div className="sidebar">
           <img src="/lockup-dark.webp" alt="Sidecar" className="logo on-light" />
           <img src="/lockup-light.webp" alt="Sidecar" className="logo on-dark" />
-          {state.memberships.length > 1 ? (
-            <select
-              className="budget-name"
-              aria-label="Budget"
-              title="Switching here switches your iPhone app too"
-              value={budget.id}
-              onChange={(e) => {
-                if (!mayLeave()) return;
-                dirty.current = false;
-                store
-                  .switchBudget(e.target.value)
-                  .catch(() => toast("Couldn't switch budgets. Try again."));
-              }}
-            >
-              {state.memberships.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <p className="budget-name">{budget.name}</p>
-          )}
+          {budgetName}
           <nav aria-label="Main">
-            {PAGES.map((p) => (
-              <a
-                key={p.path}
-                href={p.path}
-                aria-current={p === page ? "page" : undefined}
-                onClick={(e) => follow(e, p.path)}
-              >
+            {links}
+            {ON_IPHONE.map((p) => (
+              <span key={p.label} className="nav-off" title="In the iPhone app for now">
                 <Icon name={p.icon} />
                 {p.label}
-              </a>
+                <small>iPhone</small>
+              </span>
             ))}
           </nav>
-          {budget.canEdit && (
-            <button
-              className="primary add"
-              aria-label="Add transaction"
-              onClick={() => show({ kind: "add" })}
-            >
-              <Icon name="plus" size={18} />
-              <span>
-                Add<span className="rest"> transaction</span>
-              </span>
-              <kbd aria-hidden="true">N</kbd>
-            </button>
-          )}
-          <div className="sidebar-foot">
-            <p className="aside">Upcoming, paychecks and reports are in the iPhone app for now.</p>
-            <p className={`live ${state.live ? "on" : ""}`} role="status">
-              {state.live ? "Live with your phone" : "Checking for changes every minute"}
-            </p>
-            <p className="who">{fullName || profile?.email}</p>
-            <button className="link" onClick={() => mayLeave() && signOut()}>
-              Sign out
-            </button>
-          </div>
+          <button
+            className="account"
+            aria-label="Account"
+            onClick={() => show({ kind: "account" })}
+          >
+            <span className="avatar">{initials}</span>
+            <span className="grow">
+              <b>{name}</b>
+              <small className={`live ${state.live ? "on" : ""}`}>{liveText}</small>
+            </span>
+          </button>
         </div>
 
         <main>
@@ -284,7 +300,11 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
           {!budget.canEdit && (
             <p className="notice">You can view this budget but not change it.</p>
           )}
-          {page.path === "/activity" ? <Activity /> : <Home />}
+          {page.path === "/activity" ? (
+            <Activity />
+          ) : (
+            <Home firstName={profile?.firstName ?? null} onSeeAll={() => visit("/activity")} />
+          )}
         </main>
 
         {panel?.kind === "add" && (
@@ -297,7 +317,36 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
         {panel?.kind === "envelope" && (
           <EnvelopePanel key={panel.envelopeId} envelopeId={panel.envelopeId} />
         )}
+        {panel?.kind === "account" && (
+          <Panel title="Account">
+            <p>
+              <b>{name}</b>
+            </p>
+            {profile?.email && profile.email !== name && <p className="muted">{profile.email}</p>}
+            <h3>Budget</h3>
+            {budgetName}
+            <p className={`muted live ${state.live ? "on" : ""}`} role="status">
+              {liveText}
+            </p>
+            <div className="actions">
+              <button onClick={signOut}>Sign out</button>
+            </div>
+          </Panel>
+        )}
       </div>
+      <nav className="tabs phone-only" aria-label="Main">
+        {links[0]}
+        {budget.canEdit && (
+          <button
+            className="primary"
+            aria-label="Add transaction"
+            onClick={() => show({ kind: "add" })}
+          >
+            <Icon name="plus" size={24} />
+          </button>
+        )}
+        {links[1]}
+      </nav>
       <div className="toast" role="status">
         {message && <span>{message.text}</span>}
       </div>

@@ -10,6 +10,9 @@ export function money(cents: Cents): string {
   return (cents < 0 ? "-$" : "$") + digits.format(Math.abs(cents) / 100);
 }
 
+/** `$600`, or `$81.65` when there are cents to show. */
+export const shortMoney = (cents: Cents): string => money(cents).replace(/\.00$/, "");
+
 /** Money in gets a plus: `+$1,620.00`. */
 export function signedMoney(cents: Cents): string {
   return (cents > 0 ? "+" : "") + money(cents);
