@@ -314,6 +314,96 @@ export async function deleteSplit(groupId: string) {
 export const transfer = (from: string | null, to: string | null, amount: Cents) =>
   call("transfer_funds", { p_from: from, p_to: to, p_amount: fromCents(amount) });
 
+/** The sort order that puts a new row after the others. */
+async function lastPlace(table: "envelopes" | "envelope_groups", budgetId: string) {
+  const rows = unwrap(
+    await supabase
+      .from(table)
+      .select("sort_order")
+      .eq("budget_id", budgetId)
+      .order("sort_order", { ascending: false })
+      .limit(1),
+  );
+  return (rows[0]?.sort_order ?? -1) + 1;
+}
+
+/**
+ * Through the database's own function, so that an opening amount is recorded
+ * as coming out of unallocated. It takes the group's name, not its id.
+ */
+export async function addEnvelope(
+  budgetId: string,
+  fields: { name: string; iconKey: string; groupName: string; funded: Cents },
+) {
+  await call("create_envelope", {
+    p_budget: budgetId,
+    p_name: fields.name,
+    p_icon: fields.iconKey,
+    p_funded: fromCents(fields.funded),
+    p_sort: await lastPlace("envelopes", budgetId),
+    p_group: fields.groupName,
+  });
+}
+
+export async function updateEnvelope(
+  id: string,
+  fields: { name: string; iconKey: string; groupId: string },
+) {
+  requireChange(
+    await supabase
+      .from("envelopes")
+      .update({ name: fields.name, icon_key: fields.iconKey, group_id: fields.groupId })
+      .eq("id", id)
+      .select("id"),
+  );
+}
+
+export async function deleteEnvelope(id: string) {
+  requireChange(await supabase.from("envelopes").delete().eq("id", id).select("id"));
+}
+
+/** Safe to repeat with the same id, which then only sets the name. */
+export async function addGroup(budgetId: string, id: string, name: string) {
+  const { error } = await supabase.from("envelope_groups").insert({
+    id,
+    budget_id: budgetId,
+    name,
+    sort_order: await lastPlace("envelope_groups", budgetId),
+  });
+  if (error?.code === "23505" && error.message.includes("envelope_groups_pkey")) {
+    return renameGroup(id, name);
+  }
+  if (error) throw groupError(error, name);
+}
+
+export async function renameGroup(id: string, name: string) {
+  const result = await supabase.from("envelope_groups").update({ name }).eq("id", id).select("id");
+  if (result.error) throw groupError(result.error, name);
+  requireChange(result);
+}
+
+/** Someone else can take a name between it being checked here and saved. */
+const groupError = (error: { message: string; code?: string }, name: string) =>
+  new RequestError(
+    error.code === "23505" ? { message: `There's already a group called ${name}.` } : error,
+  );
+
+/** The envelopes move first, so a failure in between leaves only an empty group. */
+export async function deleteGroup(id: string, moveEnvelopesTo: string) {
+  const { error } = await supabase
+    .from("envelopes")
+    .update({ group_id: moveEnvelopesTo })
+    .eq("group_id", id);
+  if (error) throw new RequestError(error);
+  requireChange(await supabase.from("envelope_groups").delete().eq("id", id).select("id"));
+}
+
+export const reorderGroups = (budgetId: string, ids: string[]) =>
+  call("reorder_envelope_groups", { p_budget: budgetId, p_ids: ids });
+
+export const reorderEnvelopes = (budgetId: string, ids: string[]) =>
+  call("reorder_envelopes", { p_budget: budgetId, p_ids: ids });
+
 export interface ScheduleFields {
   /** Ignored for income, which lands in unallocated and is shared out from there. */
   envelopeId: string | null;

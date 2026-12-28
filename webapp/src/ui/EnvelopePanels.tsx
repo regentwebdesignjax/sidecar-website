@@ -166,6 +166,7 @@ export function EnvelopePanel({ envelopeId }: { envelopeId: string }) {
         <div className="actions">
           <button onClick={() => open({ kind: "move", to: envelopeId })}>Move funds</button>
           <button onClick={() => open({ kind: "add", envelopeId })}>Add transaction</button>
+          <button onClick={() => open({ kind: "envelope-form", envelopeId })}>Edit</button>
         </div>
       )}
 

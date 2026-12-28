@@ -12,6 +12,8 @@ export type PanelRoute =
   | { kind: "edit"; transactionId: string }
   | { kind: "move"; to?: string }
   | { kind: "envelope"; envelopeId: string }
+  | { kind: "envelope-form"; envelopeId?: string }
+  | { kind: "groups" }
   | { kind: "schedule"; scheduledId?: string }
   | { kind: "account" };
 
@@ -149,23 +151,26 @@ export function EnvelopeSelect(props: {
 }
 
 /**
- * The budget's groups that have envelopes, in order. One whose group has gone
- * shows in the first, as on the phone, rather than nowhere.
+ * The budget's groups in order, each with its envelopes. One whose group has
+ * gone shows in the first, as on the phone, rather than nowhere.
  */
+export function groupsOf(budget: Budget) {
+  const known = new Set(budget.groups.map((g) => g.id));
+  return budget.groups.map((group, index) => ({
+    ...group,
+    envelopes: budget.envelopes.filter(
+      (e) =>
+        e.groupId === group.id || (index === 0 && (e.groupId === null || !known.has(e.groupId))),
+    ),
+  }));
+}
+
+/** The groups worth showing: those with envelopes in them. */
 export function sections(budget: Budget) {
   if (budget.groups.length === 0) {
     return [{ id: "all", name: "Envelopes", envelopes: budget.envelopes }];
   }
-  const known = new Set(budget.groups.map((g) => g.id));
-  return budget.groups
-    .map((group, index) => ({
-      ...group,
-      envelopes: budget.envelopes.filter(
-        (e) =>
-          e.groupId === group.id || (index === 0 && (e.groupId === null || !known.has(e.groupId))),
-      ),
-    }))
-    .filter((section) => section.envelopes.length > 0);
+  return groupsOf(budget).filter((section) => section.envelopes.length > 0);
 }
 
 /**

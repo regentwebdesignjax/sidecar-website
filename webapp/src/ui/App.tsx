@@ -10,8 +10,10 @@ import {
 import { supabase } from "../data/client";
 import { type Budget, type State, store } from "../data/store";
 import { Activity } from "./Activity";
+import { EditEnvelope, EnvelopeForm } from "./EnvelopeForm";
 import { EditEntry, EntryForm } from "./EntryForm";
 import { EnvelopePanel, MovePanel } from "./EnvelopePanels";
+import { GroupsPanel } from "./GroupsPanel";
 import { Home } from "./Home";
 import { Icon } from "./icons";
 import { EditScheduled, ScheduleForm } from "./ScheduleForm";
@@ -328,6 +330,13 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
         {panel?.kind === "envelope" && (
           <EnvelopePanel key={panel.envelopeId} envelopeId={panel.envelopeId} />
         )}
+        {panel?.kind === "envelope-form" &&
+          (panel.envelopeId ? (
+            <EditEnvelope key={`edit-${panel.envelopeId}`} envelopeId={panel.envelopeId} />
+          ) : (
+            <EnvelopeForm key="envelope" />
+          ))}
+        {panel?.kind === "groups" && <GroupsPanel />}
         {panel?.kind === "schedule" &&
           (panel.scheduledId ? (
             <EditScheduled key={panel.scheduledId} scheduledId={panel.scheduledId} />
