@@ -3,6 +3,7 @@ import { cycles, unallocatedAfter } from "./cycle";
 import { dayLabel, dayOf, instantOn, occurredAtFor } from "./dates";
 import { type LedgerFilter, entriesFrom, ledgerDays, spentThisMonth } from "./ledger";
 import { editAmount, money, parseAmount, sanitizeAmount, signedMoney } from "./money";
+import { lastPayday, moneySplit, needsALook, spendingSince } from "./overview";
 import { passwordProblem } from "./password";
 import type { Envelope, Transaction, Transfer } from "./types";
 
@@ -253,6 +254,67 @@ describe("ledger", () => {
       txn("2026-10-01T02:00:00Z", -99999, { envelopeId: "food" }),
     ];
     expect(spentThisMonth(list, ZONE, now)).toBe(8420 + 5000 + 84000 - 1000);
+  });
+});
+
+describe("overview", () => {
+  const group = (id: string, ...envelopes: Envelope[]) => ({ id, name: id, envelopes });
+
+  it("splits the total so the slices add up, counting an overspent envelope as empty", () => {
+    const slices = moneySplit(
+      [group("everyday", envelope("a", 5000, 2000), envelope("b", 1000, 2500))],
+      4000,
+    );
+    expect(slices.map((s) => [s.name, s.amount])).toEqual([
+      ["everyday", 3000],
+      ["Unallocated", 4000],
+    ]);
+  });
+
+  it("folds groups past the third together, losing no money", () => {
+    const groups = ["a", "b", "c", "d"].map((id) => group(id, envelope(id, 1000, 0)));
+    const slices = moneySplit(groups, 0);
+    expect(slices.map((s) => s.name)).toEqual(["a", "b", "Other", "Unallocated"]);
+    expect(slices.reduce((sum, s) => sum + s.amount, 0)).toBe(4000);
+    expect(moneySplit(groups.slice(0, 3), 0)).toHaveLength(4);
+  });
+
+  it("points out overspent envelopes, then low ones, but not a paid bill", () => {
+    const all = [
+      envelope("paid", 10_000, 10_000),
+      envelope("low", 10_000, 9_000),
+      envelope("over", 1_000, 1_200),
+      envelope("worse", 1_000, 3_000),
+      envelope("fine", 10_000, 5_000),
+    ];
+    const found = needsALook(all, cycles(all, [], []));
+    expect(found.map((f) => [f.envelope.id, f.level])).toEqual([
+      ["worse", "over"],
+      ["over", "over"],
+      ["low", "low"],
+    ]);
+  });
+
+  it("adds up spending since payday, net of refunds and without income", () => {
+    const pay = paycheck("2026-08-10", { a: 100 });
+    const list = [
+      txn("2026-08-12", 500, { envelopeId: "a" }),
+      txn("2026-08-12", -2000, { envelopeId: "a" }),
+      txn("2026-08-11", -4000, { envelopeId: "b" }),
+      txn("2026-08-11", 9900),
+      pay,
+      txn("2026-08-09", -7000, { envelopeId: "a" }),
+    ];
+    expect(lastPayday(list)).toBe(pay.at);
+    expect(lastPayday(list.slice(0, 3))).toBeNull();
+    expect(spendingSince(list, pay.at)).toEqual({
+      out: 6000,
+      refunds: 500,
+      byEnvelope: [
+        { envelopeId: "b", spent: 4000 },
+        { envelopeId: "a", spent: 1500 },
+      ],
+    });
   });
 });
 

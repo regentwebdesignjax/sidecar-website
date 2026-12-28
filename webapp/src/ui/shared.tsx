@@ -1,8 +1,9 @@
 import { type ReactNode, createContext, useContext, useEffect, useRef, useState } from "react";
 import { isDropped } from "../data/repo";
 import { type Budget, store } from "../data/store";
+import { type Entry, envelopeLabel } from "../domain/ledger";
 import { editAmount, money, signedMoney } from "../domain/money";
-import { type Cents, remaining } from "../domain/types";
+import { type Cents, kindOf, remaining } from "../domain/types";
 import { Icon } from "./icons";
 
 /** What the side panel is showing. */
@@ -10,10 +11,13 @@ export type PanelRoute =
   | { kind: "add"; envelopeId?: string }
   | { kind: "edit"; transactionId: string }
   | { kind: "move"; to?: string }
-  | { kind: "envelope"; envelopeId: string };
+  | { kind: "envelope"; envelopeId: string }
+  | { kind: "account" };
 
 export interface Shell {
   budget: Budget;
+  /** Shown on the account button. */
+  initials: string;
   open: (route: PanelRoute) => void;
   close: () => void;
   toast: (message: string) => void;
@@ -58,6 +62,46 @@ export function AmountInput(props: {
   );
 }
 
+/** A page's title and what can be done there. Phones keep the account here too. */
+export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
+  const { budget, initials, open } = useShell();
+  return (
+    <div className="page-head">
+      <h1>{title}</h1>
+      <button
+        className="avatar phone-only"
+        aria-label="Account"
+        onClick={() => open({ kind: "account" })}
+      >
+        {initials}
+      </button>
+      {(children || budget.canEdit) && (
+        <div className="actions">
+          {children}
+          {budget.canEdit && (
+            <button className="primary add" onClick={() => open({ kind: "add" })}>
+              <Icon name="plus" size={18} />
+              Add transaction
+              <kbd aria-hidden="true">N</kbd>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The icon and envelope names that stand for a whole entry. */
+export function describeEntry(entry: Entry, budget: Budget): { icon: string; label: string } {
+  const first = entry.parts[0]!;
+  if (kindOf(first) === "income") return { icon: "income", label: "Income" };
+  const names = [...new Set(entry.parts.map((p) => envelopeLabel(p, budget.envelopesById)))];
+  return {
+    icon: budget.envelopesById.get(first.envelopeId ?? "")?.iconKey ?? "other",
+    label: names.length > 2 ? `${names.length} envelopes` : names.join(" + "),
+  };
+}
+
 /** Envelopes by group, each with what's left in it. */
 export function EnvelopeSelect(props: {
   value: string | null;
@@ -66,6 +110,8 @@ export function EnvelopeSelect(props: {
   /** What "no envelope" is called here, when it can be chosen at all. */
   none?: string;
   hideLabel?: boolean;
+  /** Names only, for where the balances would be noise. */
+  namesOnly?: boolean;
   disabled?: boolean;
 }) {
   const { budget } = useShell();
@@ -85,7 +131,7 @@ export function EnvelopeSelect(props: {
         <optgroup key={section.id} label={section.name}>
           {section.envelopes.map((e) => (
             <option key={e.id} value={e.id}>
-              {e.name} ({money(remaining(e))})
+              {props.namesOnly ? e.name : `${e.name} (${money(remaining(e))})`}
             </option>
           ))}
         </optgroup>

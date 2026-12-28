@@ -22,6 +22,8 @@ const paths = {
   search: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.4 15.4 20 20",
   down: "M6 9l6 6 6-6",
   up: "M6 15l6-6 6 6",
+  calendar: "M4.5 6h15v14h-15zM4.5 10h15M8.5 3.5V7M15.5 3.5V7",
+  bars: "M5 20v-7M12 20V5M19 20v-10",
 } as const;
 
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {
