@@ -58,6 +58,27 @@ export interface Transfer {
   kind: "move" | "opening";
 }
 
+/** One envelope's share of a paycheck: so many cents, or a percentage of what the fixed shares leave. */
+export type SplitRule =
+  | { kind: "fixed"; amount: Cents }
+  | { kind: "percent"; percent: number };
+
+export interface ScheduledItem {
+  id: string;
+  /** Null for income, or a bill whose envelope was deleted. */
+  envelopeId: string | null;
+  name: string;
+  /** Signed: a paycheck is positive. */
+  amount: Cents;
+  cadence: string;
+  /** A calendar day, `YYYY-MM-DD`, as the database holds it. */
+  nextDate: string;
+  /** The day of the month it was set for, kept through shorter months. */
+  anchorDay: number;
+  /** By envelope, for paychecks. */
+  split: Map<string, SplitRule>;
+}
+
 export interface Summary {
   balance: Cents;
   unallocated: Cents;

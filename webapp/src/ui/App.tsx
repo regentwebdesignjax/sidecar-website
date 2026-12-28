@@ -14,8 +14,10 @@ import { EditEntry, EntryForm } from "./EntryForm";
 import { EnvelopePanel, MovePanel } from "./EnvelopePanels";
 import { Home } from "./Home";
 import { Icon } from "./icons";
+import { EditScheduled, ScheduleForm } from "./ScheduleForm";
 import { Panel, type PanelRoute, type Shell, ShellContext } from "./shared";
 import { AuthFrame, SignIn } from "./SignIn";
+import { Upcoming } from "./Upcoming";
 
 // This browser only: signing out here mustn't sign the phone out too.
 const signOut = () => supabase.auth.signOut({ scope: "local" });
@@ -100,14 +102,12 @@ function SignedIn({ userId }: { userId: string }) {
 
 const PAGES = [
   { path: "/", label: "Home", icon: "home" },
+  { path: "/upcoming", label: "Upcoming", icon: "calendar" },
   { path: "/activity", label: "Activity", icon: "ledger" },
 ];
 
-/** Named so people know where to look; they aren't on the web yet. */
-const ON_IPHONE = [
-  { label: "Upcoming", icon: "calendar" },
-  { label: "Reports", icon: "bars" },
-];
+/** Named so people know where to look; it isn't on the web yet. */
+const ON_IPHONE = [{ label: "Reports", icon: "bars" }];
 
 function usePath(): [string, (path: string) => void] {
   const [path, setPath] = useState(location.pathname);
@@ -307,6 +307,8 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
           )}
           {page.path === "/activity" ? (
             <Activity />
+          ) : page.path === "/upcoming" ? (
+            <Upcoming />
           ) : (
             <Home
               key={visits}
@@ -326,6 +328,12 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
         {panel?.kind === "envelope" && (
           <EnvelopePanel key={panel.envelopeId} envelopeId={panel.envelopeId} />
         )}
+        {panel?.kind === "schedule" &&
+          (panel.scheduledId ? (
+            <EditScheduled key={panel.scheduledId} scheduledId={panel.scheduledId} />
+          ) : (
+            <ScheduleForm key="schedule" />
+          ))}
         {panel?.kind === "account" && (
           <Panel title="Account">
             <p>
@@ -344,7 +352,7 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
         )}
       </div>
       <nav className="tabs phone-only" aria-label="Main">
-        {links[0]}
+        {links.slice(0, 2)}
         {budget.canEdit && (
           <button
             className="primary"
@@ -354,7 +362,7 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
             <Icon name="plus" size={24} />
           </button>
         )}
-        {links[1]}
+        {links.slice(2)}
       </nav>
       <div className="toast" role="status">
         {message && <span>{message.text}</span>}

@@ -65,9 +65,11 @@ export function instantOn(day: Day, hour: number, zone: string): number {
   return guess;
 }
 
-export function previousDay(day: Day): Day {
-  return new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+export function addDays(day: Day, count: number): Day {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
 }
+
+export const previousDay = (day: Day): Day => addDays(day, -1);
 
 /** `Aug 9`, or `Aug 9, 2025` when it isn't this year. */
 export function shortDay(day: Day, today: Day): string {

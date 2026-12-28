@@ -6,6 +6,7 @@ import type {
   EnvelopeGroup,
   Membership,
   Profile,
+  ScheduledItem,
   Summary,
   Transaction,
   Transfer,
@@ -25,6 +26,8 @@ export interface Budget {
   groups: EnvelopeGroup[];
   transactions: Transaction[];
   transfers: Transfer[];
+  /** Soonest first. */
+  scheduled: ScheduledItem[];
 }
 
 export interface State {
@@ -176,13 +179,14 @@ class BudgetStore {
       // Watching starts before reading, so a change made in between is heard.
       this.watchBudget(budgetId);
 
-      const [zone, summary, envelopes, groups, transactions, transfers] = await Promise.all([
+      const [zone, summary, envelopes, groups, transactions, transfers, scheduled] = await Promise.all([
         repo.timezone(budgetId),
         repo.summary(budgetId),
         repo.envelopes(budgetId),
         repo.groups(budgetId),
         repo.transactions(budgetId),
         repo.transfers(budgetId),
+        repo.scheduled(budgetId),
       ]);
       if (stale()) return;
 
@@ -204,6 +208,7 @@ class BudgetStore {
           groups,
           transactions,
           transfers,
+          scheduled,
         },
       });
     } catch {
