@@ -9,6 +9,9 @@ import {
 } from "react";
 import { supabase } from "../data/client";
 import { type Budget, type State, store } from "../data/store";
+import { transactionsCsv } from "../domain/csv";
+import { dayOf } from "../domain/dates";
+import type { RangeId } from "../domain/report";
 import { Activity } from "./Activity";
 import { EditEnvelope, EnvelopeForm } from "./EnvelopeForm";
 import { EditEntry, EntryForm } from "./EntryForm";
@@ -16,6 +19,7 @@ import { EnvelopePanel, MovePanel } from "./EnvelopePanels";
 import { GroupsPanel } from "./GroupsPanel";
 import { Home } from "./Home";
 import { Icon } from "./icons";
+import { Reports } from "./Reports";
 import { EditScheduled, ScheduleForm } from "./ScheduleForm";
 import { Panel, type PanelRoute, type Shell, ShellContext } from "./shared";
 import { AuthFrame, SignIn } from "./SignIn";
@@ -106,10 +110,21 @@ const PAGES = [
   { path: "/", label: "Home", icon: "home" },
   { path: "/upcoming", label: "Upcoming", icon: "calendar" },
   { path: "/activity", label: "Activity", icon: "ledger" },
+  { path: "/reports", label: "Reports", icon: "bars" },
 ];
 
-/** Named so people know where to look; it isn't on the web yet. */
-const ON_IPHONE = [{ label: "Reports", icon: "bars" }];
+/** Built here from what's on screen, so nothing is sent anywhere. */
+function exportTransactions(budget: Budget) {
+  const csv = transactionsCsv(budget.transactions, budget.envelopesById, budget.zone);
+  // The mark at the front is what tells Excel that accents are UTF-8.
+  const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `sidecar-transactions-${dayOf(Date.now(), budget.zone)}.csv`;
+  link.click();
+  // Not at once: Safari may still be reading it.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
 
 function usePath(): [string, (path: string) => void] {
   const [path, setPath] = useState(location.pathname);
@@ -132,6 +147,7 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
   const [path, go] = usePath();
   /** Counts trips through the navigation, so Home pressed while funding goes back to Home. */
   const [visits, setVisits] = useState(0);
+  const [range, setRange] = useState<RangeId>("period");
   const page = PAGES.find((p) => p.path === path) ?? PAGES[0]!;
   const [panel, setPanel] = useState<PanelRoute | null>(null);
   const [message, setMessage] = useState<{ text: string } | null>(null);
@@ -274,13 +290,6 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
           {budgetName}
           <nav aria-label="Main">
             {links}
-            {ON_IPHONE.map((p) => (
-              <span key={p.label} className="nav-off" title="In the iPhone app for now">
-                <Icon name={p.icon} />
-                {p.label}
-                <small>iPhone</small>
-              </span>
-            ))}
           </nav>
           <button
             className="account"
@@ -311,6 +320,8 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
             <Activity />
           ) : page.path === "/upcoming" ? (
             <Upcoming />
+          ) : page.path === "/reports" ? (
+            <Reports range={range} onRange={setRange} />
           ) : (
             <Home
               key={visits}
@@ -354,7 +365,17 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
             <p className={`muted live ${state.live ? "on" : ""}`} role="status">
               {liveText}
             </p>
+            <h3>Export</h3>
+            <p className="muted">Every transaction, as a CSV file for a spreadsheet.</p>
             <div className="actions">
+              <button
+                disabled={budget.transactions.length === 0}
+                onClick={() => exportTransactions(budget)}
+              >
+                Export transactions
+              </button>
+            </div>
+            <div className="actions sign-out">
               <button onClick={signOut}>Sign out</button>
             </div>
           </Panel>
