@@ -6,6 +6,8 @@ import type {
   Membership,
   Profile,
   Role,
+  ScheduledItem,
+  SplitRule,
   Summary,
   Transaction,
   Transfer,
@@ -203,6 +205,36 @@ export async function transfers(budgetId: string): Promise<Transfer[]> {
   }));
 }
 
+export async function scheduled(budgetId: string): Promise<ScheduledItem[]> {
+  const rows = unwrap(
+    await supabase
+      .from("scheduled_items")
+      .select("*, scheduled_splits(envelope_id, amount, kind, percent)")
+      .eq("budget_id", budgetId)
+      .order("next_date")
+      .order("created_at"),
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    envelopeId: r.envelope_id,
+    name: r.name,
+    amount: toCents(r.amount),
+    cadence: r.cadence,
+    nextDate: r.next_date,
+    anchorDay: r.anchor_day ?? Number(r.next_date.slice(8)),
+    split: new Map<string, SplitRule>(
+      (r.scheduled_splits ?? []).map(
+        (s: { envelope_id: string; kind: string; amount: number; percent: number }) => [
+          s.envelope_id,
+          s.kind === "percent"
+            ? { kind: "percent", percent: Number(s.percent) }
+            : { kind: "fixed", amount: toCents(s.amount) },
+        ],
+      ),
+    ),
+  }));
+}
+
 // Writes ----------------------------------------------------------------------
 
 export interface EntryFields {
@@ -281,6 +313,78 @@ export async function deleteSplit(groupId: string) {
 /** Null on either side means unallocated. */
 export const transfer = (from: string | null, to: string | null, amount: Cents) =>
   call("transfer_funds", { p_from: from, p_to: to, p_amount: fromCents(amount) });
+
+export interface ScheduleFields {
+  /** Ignored for income, which lands in unallocated and is shared out from there. */
+  envelopeId: string | null;
+  name: string;
+  /** Signed. */
+  amount: Cents;
+  cadence: string;
+  /**
+   * Left out when it wasn't changed. The item may have posted since the form
+   * opened, and writing the old date back would make it post again.
+   */
+  nextDate?: string;
+}
+
+const scheduleRow = (f: ScheduleFields) => ({
+  envelope_id: f.amount > 0 ? null : f.envelopeId,
+  name: f.name,
+  amount: fromCents(f.amount),
+  cadence: f.cadence,
+  ...(f.nextDate && { next_date: f.nextDate }),
+});
+
+/** Safe to repeat, the same way as addTransaction. */
+export async function addScheduled(
+  budgetId: string,
+  id: string,
+  fields: ScheduleFields & { nextDate: string },
+) {
+  const { error } = await supabase
+    .from("scheduled_items")
+    .insert({ id, budget_id: budgetId, ...scheduleRow(fields) });
+  if (error?.code === "23505") return updateScheduled(id, fields);
+  if (error) throw new RequestError(error);
+}
+
+export async function updateScheduled(id: string, fields: ScheduleFields) {
+  requireChange(
+    await supabase.from("scheduled_items").update(scheduleRow(fields)).eq("id", id).select("id"),
+  );
+}
+
+export async function deleteScheduled(id: string) {
+  requireChange(await supabase.from("scheduled_items").delete().eq("id", id).select("id"));
+}
+
+/** Null takes the envelope out of the split. */
+export const setSplitRule = (scheduledId: string, envelopeId: string, rule: SplitRule | null) =>
+  call("set_split_rule", {
+    p_scheduled: scheduledId,
+    p_envelope: envelopeId,
+    p_kind: rule?.kind ?? "fixed",
+    p_amount: rule?.kind === "fixed" ? fromCents(rule.amount) : 0,
+    p_percent: rule?.kind === "percent" ? rule.percent : 0,
+  });
+
+/**
+ * Records an item now and moves it to its next date. Posting always takes
+ * whichever date is next, so this first checks that it's still the one the
+ * person agreed to: a phone or the hourly job may have got there already.
+ */
+export async function postScheduled(id: string, expectedDate: string) {
+  const rows = unwrap(await supabase.from("scheduled_items").select("next_date").eq("id", id));
+  if (rows[0]?.next_date !== expectedDate) {
+    throw new RequestError({
+      message: rows[0]
+        ? "This already posted, or its date changed. Check the new date before posting."
+        : "This is no longer on the schedule.",
+    });
+  }
+  await call("post_scheduled", { p_id: id });
+}
 
 export const setActiveBudget = (budgetId: string) =>
   call("set_active_budget", { p_budget: budgetId });

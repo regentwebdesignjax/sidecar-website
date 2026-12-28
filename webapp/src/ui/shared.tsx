@@ -12,6 +12,7 @@ export type PanelRoute =
   | { kind: "edit"; transactionId: string }
   | { kind: "move"; to?: string }
   | { kind: "envelope"; envelopeId: string }
+  | { kind: "schedule"; scheduledId?: string }
   | { kind: "account" };
 
 export interface Shell {

@@ -6,9 +6,9 @@ app's Supabase project. There is no server of its own, and the database's own
 rules decide who can see and change what.
 
 Covered so far: sign-in, Home, adding, editing and splitting transactions, moving
-funds, funding several envelopes at once, Activity, and live updates. Creating
-accounts, budgets and envelopes, upcoming items, paycheck splits, reports and
-sharing are still only in the iPhone app.
+funds, funding several envelopes at once, Activity, upcoming paychecks and bills,
+paycheck splits, and live updates. Creating accounts, budgets and envelopes,
+reports and sharing are still only in the iPhone app.
 
 ## Running it
 
