@@ -7,6 +7,11 @@ import { ErrorNote, Panel, groupsOf, useSave, useShell } from "./shared";
 
 type Group = ReturnType<typeof groupsOf>[number];
 
+interface Order {
+  groups: string[];
+  envelopes: string[];
+}
+
 /** Which row has a form open under it. */
 type Doing = { what: "rename" | "remove"; id: string } | { what: "add" } | null;
 
@@ -23,7 +28,10 @@ export function GroupsPanel() {
   const [name, setName] = useState("");
   const newId = useRef(crypto.randomUUID());
   /** Null until something is moved, so other people's changes show until then. */
-  const [order, setOrder] = useState<{ groups: string[]; envelopes: string[] } | null>(null);
+  const [order, setOrder] = useState<Order | null>(null);
+  /** Saved, but the budget on screen hasn't caught up, so the order stays until it has. */
+  const [saved, setSaved] = useState(false);
+  const arranging = order !== null && !saved;
 
   const groups = inOrder(groupsOf(budget), order?.groups ?? []).map((group) => ({
     ...group,
@@ -35,9 +43,21 @@ export function GroupsPanel() {
   };
 
   useEffect(() => {
-    setDirty(order !== null || (name !== "" && doing !== null));
+    if (!saved) return;
+    setOrder(null);
+    setSaved(false);
+    // Only a freshly loaded budget ends the wait, not the save itself.
+  }, [budget]);
+
+  function arrange(next: Order | null) {
+    setSaved(false);
+    setOrder(next);
+  }
+
+  useEffect(() => {
+    setDirty(arranging || (name !== "" && doing !== null));
     return () => setDirty(false);
-  }, [order, name, doing, setDirty]);
+  }, [arranging, name, doing, setDirty]);
 
   function start(next: Doing, text = "") {
     setError(null);
@@ -51,7 +71,7 @@ export function GroupsPanel() {
       id,
       by,
     );
-    setOrder({
+    arrange({
       groups: current.groups,
       envelopes: groups.flatMap((g) => (g.id === group.id ? moved : g.envelopes.map((e) => e.id))),
     });
@@ -92,7 +112,7 @@ export function GroupsPanel() {
       { repeatable: true },
     );
     if (ok) {
-      setOrder(null);
+      setSaved(true);
       toast("Order saved");
     }
   }
@@ -148,7 +168,7 @@ export function GroupsPanel() {
                 name={group.name}
                 first={index === 0}
                 last={index === groups.length - 1}
-                onMove={(by) => setOrder({ ...current, groups: nudge(current.groups, group.id, by) })}
+                onMove={(by) => arrange({ ...current, groups: nudge(current.groups, group.id, by) })}
               />
             </div>
             {doing?.what === "rename" &&
@@ -190,9 +210,9 @@ export function GroupsPanel() {
         )}
       </fieldset>
       {doing === null && <ErrorNote>{error}</ErrorNote>}
-      {order && (
+      {arranging && (
         <div className="save-order">
-          <button onClick={() => setOrder(null)} disabled={busy}>
+          <button onClick={() => arrange(null)} disabled={busy}>
             Undo
           </button>
           <button className="primary" onClick={saveOrder} disabled={busy}>
