@@ -1,89 +1,103 @@
+/* eslint-disable @next/next/no-img-element -- static export: no image optimizer, assets are pre-sized */
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 
-import { Reveal } from "@/components/motion/reveal";
-import { SplitHeadline } from "@/components/motion/split-headline";
-import { AppStoreBadge } from "@/components/site/app-store-badge";
-import { CardFanCarousel } from "@/components/ui/card-fan-carousel";
-import { ScreenStack } from "@/components/ui/screen-stack";
-import { Hero10 } from "@/components/ui/hero-10";
+import { PageHero } from "@/components/site/page-hero";
+import { Pocket } from "@/components/site/pocket";
 import { features, screenshots } from "@/lib/features";
 
 export const metadata: Metadata = {
   title: "Features",
   description:
-    "Envelopes, automatic paycheck splitting, scheduled bills, split purchases, a readable ledger, and reports — with no bank connection and no tracking.",
+    "Envelope budgeting, automatic paycheck splitting, scheduled bills, split purchases, shared budgets and CSV export. No bank connection, no ads, no tracking.",
 };
 
+const feature = (id: string) => features.find((f) => f.id === id)!;
+
+/** A feature beside the part of its screen that shows it. `from` is how far down the crop starts. */
+function ScreenCard({ id, from }: { id: string; from: number }) {
+  const { title, blurb } = feature(id);
+  const shot = screenshots.find((s) => s.id === id)!;
+  return (
+    <article className="card">
+      <div className="card-copy">
+        <h3 className="display h-card">{title}</h3>
+        <p>{blurb}</p>
+      </div>
+      <div className="crop">
+        <div style={{ "--from": from } as CSSProperties}>
+          <img src={shot.src} alt={shot.alt} width={660} height={1434} loading="lazy" />
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export default function FeaturesPage() {
+  const envelopes = feature("envelopes");
   return (
     <>
-      <Hero10
-        title="Everything it does."
-        titleLine2Prefix="Makes budgeting"
-        titleHighlight="easier."
-        description="We made Sidecar deliberately simple to use. There are no third-party integrations or hidden features, and we like it that way."
-        socialProof="Free · No bank connection · No trackers"
-        images={[
-          "/device/envelopes.webp",
-          "/device/home.webp",
-          "/device/reports.webp",
-        ]}
-        imageAlts={[
-          "The Envelopes screen",
-          "The Home screen",
-          "The Reports screen",
-        ]}
-        primaryCTA={{ ctaEnabled: true, text: "See pricing", link: "/pricing" }}
-        secondaryCTA={{
-          ctaEnabled: true,
-          text: "Read the privacy policy",
-          link: "/privacy",
-        }}
-      />
+      <PageHero photo="phones"
+        title={
+          <>
+            Everything it does. <br />
+            Makes budgeting easier.
+          </>
+        }
+      >
+        <p>
+          We made Sidecar deliberately simple to use. There are no third-party integrations or
+          hidden features, and we like it that way.
+        </p>
+      </PageHero>
 
-      <section className="px-6 py-24 sm:py-32">
-        <Reveal
-          stagger
-          className="mx-auto grid max-w-6xl gap-px overflow-hidden rounded-card border border-line bg-line sm:grid-cols-2"
-        >
-          {features.map((feature) => (
-            <div key={feature.id} className="bg-paper p-8 sm:p-10">
-              <feature.icon
-                className="size-6 text-accent"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-              <h2 className="mt-6 font-serif text-2xl leading-tight">
-                {feature.title}
-              </h2>
-              <p className="mt-3 leading-relaxed text-dim">{feature.blurb}</p>
+      <section className="wrap pt-14 pb-10 sm:pt-20 sm:pb-16">
+        <h2 className="display h-section">Before you spend</h2>
+        <div className="mt-8 grid gap-5 md:grid-cols-2">
+          <article data-ground="dark" className="card green md:col-span-2">
+            <div className="card-copy">
+              <h3 className="display h-card">{envelopes.title}</h3>
+              <p>{envelopes.blurb}</p>
             </div>
-          ))}
-        </Reveal>
+            <div className="card-pockets">
+              <Pocket id="f-groceries" icon="grocery" name="Groceries" left={218} of={600} />
+              <Pocket id="f-gas" icon="gas" name="Gas & Transit" left={84} of={180} />
+              <Pocket id="f-kids" icon="kids" name="Kids" left={76} of={120} />
+              <Pocket id="f-rent" icon="rent" name="Rent" left={1450} of={1450} />
+            </div>
+          </article>
+          <ScreenCard id="split-income" from={0.505} />
+          <ScreenCard id="schedule" from={0.505} />
+        </div>
       </section>
 
-      <section data-ground="dark" className="bg-teal px-6 py-24 text-band-ink sm:py-32">
-        <div className="mx-auto max-w-6xl">
-          <SplitHeadline className="display mx-auto max-w-2xl text-center text-[clamp(2.25rem,5vw,3.5rem)] text-band-ink">
-            Did we mention how
-            <br />
-            <span className="text-sun italic">simple it is?</span>
-          </SplitHeadline>
-
-          {/* Phones get a swipeable stack; the fan needs the width. */}
-          <CardFanCarousel
-            className="mt-12 max-sm:hidden"
-            cards={screenshots.map((shot) => ({ id: shot.id, src: shot.src, label: shot.label, caption: shot.caption }))}
-          />
-          <ScreenStack
-            className="mt-10 sm:hidden"
-            cards={screenshots.map((shot) => ({ id: shot.id, src: shot.src, label: shot.label, caption: shot.caption }))}
-          />
-
-          <div className="mt-14 flex justify-center">
-            <AppStoreBadge tone="onBand" />
-          </div>
+      <section className="wrap py-10 sm:py-16">
+        <h2 className="display h-section">When you spend</h2>
+        <div className="mt-8 grid gap-5 lg:grid-cols-3">
+          <ScreenCard id="split-expense" from={0.278} />
+          <ScreenCard id="activity" from={0.128} />
+          <ScreenCard id="reports" from={0.128} />
         </div>
+      </section>
+
+      <section className="wrap pt-10 pb-20 sm:pt-16 sm:pb-28">
+        <h2 className="display h-section">Yours, and only yours</h2>
+        <ul className="points">
+          {["shared", "export", "no-bank", "no-tracking"].map((id) => {
+            const { title, blurb, icon: Icon } = feature(id);
+            return (
+              <li key={id}>
+                <span className="points-icon">
+                  <Icon className="size-5" strokeWidth={1.7} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3>{title}</h3>
+                  <p>{blurb}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </section>
     </>
   );

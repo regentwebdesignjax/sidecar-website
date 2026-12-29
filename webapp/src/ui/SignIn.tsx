@@ -2,7 +2,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { supabase } from "../data/client";
 import * as repo from "../data/repo";
 import { passwordProblem } from "../domain/password";
-import { PocketFace, Rosette } from "./art";
+import { PocketFace } from "./art";
 import { ErrorNote } from "./shared";
 
 const APP_STORE = "https://apps.apple.com/app/sidecar-budgeting-made-simple/id6802113235";
@@ -19,7 +19,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
   return (
     <div className="auth">
       <div className="auth-cover">
-        <Rosette />
+        <img src="/couple-green.webp" alt="" className="auth-photo" />
         <img src="/lockup-light.webp" alt="Sidecar" className="logo" />
         <div className="fan" aria-hidden="true">
           {SAMPLES.map((s) => (

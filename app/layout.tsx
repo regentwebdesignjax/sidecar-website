@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Serif, Plus_Jakarta_Sans } from "next/font/google";
 import localFont from "next/font/local";
 
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
@@ -10,30 +9,23 @@ import { siteConfig } from "@/lib/site.config";
 
 import "./globals.css";
 
-/** Display headings and every figure, exactly as the app sets them. */
-const instrumentSerif = Instrument_Serif({
-  subsets: ["latin"],
+/** Display headings, the same face the iPhone and web apps use. */
+const newsreader = localFont({
+  src: "./fonts/Newsreader16pt-Regular.woff2",
   weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-instrument-serif",
+  variable: "--font-newsreader",
   display: "swap",
 });
 
-/** UI and body copy. */
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-jakarta",
-  display: "swap",
-});
-
-/**
- * The logotype face. Self-hosted because Alan Sans is not in next/font/google's
- * catalogue yet. Used for the "sidecar" wordmark only — never body or headings.
- */
-const alanSans = localFont({
-  src: "./fonts/AlanSans-Variable.woff2",
-  weight: "400 700",
-  variable: "--font-alan-sans",
+/** UI, body copy and every figure. */
+const instrumentSans = localFont({
+  src: [
+    { path: "./fonts/InstrumentSans-Regular.woff2", weight: "400" },
+    { path: "./fonts/InstrumentSans-Medium.woff2", weight: "500" },
+    { path: "./fonts/InstrumentSans-SemiBold.woff2", weight: "600" },
+    { path: "./fonts/InstrumentSans-Bold.woff2", weight: "700" },
+  ],
+  variable: "--font-instrument-sans",
   display: "swap",
 });
 
@@ -82,7 +74,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F7F0DB",
+  themeColor: "#0A6361",
 };
 
 export default function RootLayout({
@@ -91,7 +83,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${instrumentSerif.variable} ${jakarta.variable} ${alanSans.variable}`}
+      // Every page opens on green; GroundWatch takes over from there.
+      data-ground="dark"
+      className={`${newsreader.variable} ${instrumentSans.variable}`}
     >
       <body>
         <SmoothScroll />

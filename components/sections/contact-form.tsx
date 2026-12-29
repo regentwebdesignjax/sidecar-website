@@ -17,7 +17,7 @@ const TOPICS = [
 type Status = "idle" | "sending" | "sent" | "error";
 
 const field =
-  "w-full rounded-lg border border-line bg-card px-4 py-3 text-ink placeholder:text-faint focus:border-accent focus:outline-none";
+  "w-full rounded-[0.81rem] border border-[#7f9a94] bg-card px-4 py-3 text-ink placeholder:text-faint focus:border-accent focus:outline-none";
 
 /**
  * Netlify Forms. The static export has no server, so this posts urlencoded
@@ -49,7 +49,7 @@ export function ContactForm() {
   if (status === "sent") {
     return (
       <div className="rounded-card border border-teal/25 bg-card p-10 text-center">
-        <p className="font-serif text-3xl">Thank you — that reached us.</p>
+        <p className="font-serif text-3xl">Thank you, that reached us.</p>
         <p className="mt-4 leading-relaxed text-dim">
           We read everything that comes in and reply from{" "}
           {siteConfig.legal.email}. If it&apos;s urgent, email us directly and
@@ -70,7 +70,7 @@ export function ContactForm() {
       data-netlify="true"
       netlify-honeypot="bot-field"
       onSubmit={handleSubmit}
-      className="rounded-card border border-line bg-card/50 p-7 sm:p-10"
+      className="rounded-xl bg-card shadow-(--shadow-paper) p-7 sm:p-10"
     >
       {/*
         Netlify attributes a submission by this field, so it has to be in the

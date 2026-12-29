@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Reveal } from "@/components/motion/reveal";
-import { SplitHeadline } from "@/components/motion/split-headline";
+import { PageHero } from "@/components/site/page-hero";
 import { siteConfig } from "@/lib/site.config";
 
 export const metadata: Metadata = {
   title: "Support",
   description:
-    "Help with Sidecar — exporting your data, deleting your account, shared budgets, scheduled items, and how paycheck splitting works.",
+    "Help with Sidecar: exporting your data, deleting your account, shared budgets, scheduled items, and how paycheck splitting works.",
 };
 
 /** Answers describe what the app actually does; keep them in step with it. */
@@ -22,7 +22,7 @@ const GROUPS = [
       },
       {
         q: "How do envelopes work?",
-        a: "You create an envelope for each thing you spend on — rent, groceries, petrol — and fund it. Spending against an envelope reduces what's left in it. Anything not yet assigned to an envelope shows as unallocated.",
+        a: "You create an envelope for each thing you spend on (rent, groceries, gas) and fund it. Spending against an envelope reduces what's left in it. Anything not yet assigned to an envelope shows as unallocated.",
       },
       {
         q: "Can I move money between envelopes?",
@@ -91,38 +91,19 @@ const GROUPS = [
 export default function SupportPage() {
   return (
     <>
-      <section className="px-6 pt-36 pb-16 sm:pt-44">
-        <div className="mx-auto max-w-3xl">
-          <p className="eyebrow text-accent">Support</p>
-          <SplitHeadline
-            as="h1"
-            immediate
-            className="display mt-5 text-[clamp(2.75rem,7vw,4.5rem)]"
-          >
-            How can we help?
-          </SplitHeadline>
-          <p className="mt-7 text-lg leading-relaxed text-dim">
-            The common questions are below. Anything else, email{" "}
-            <a
-              href={`mailto:${siteConfig.legal.email}`}
-              className="text-accent underline underline-offset-4"
-            >
-              {siteConfig.legal.email}
-            </a>{" "}
-            or use the{" "}
-            <Link href="/contact" className="text-accent underline underline-offset-4">
-              contact form
-            </Link>
-            .
-          </p>
-        </div>
-      </section>
+      <PageHero photo="phones" title="How can we help?">
+        <p>
+          The common questions are below. Anything else, email{" "}
+          <a href={`mailto:${siteConfig.legal.email}`}>{siteConfig.legal.email}</a> or use the{" "}
+          <Link href="/contact">contact form</Link>.
+        </p>
+      </PageHero>
 
-      <section className="px-6 pb-24 sm:pb-32">
-        <div className="mx-auto max-w-3xl space-y-16">
+      <section className="wrap pt-14 pb-20 sm:pt-20 sm:pb-28">
+        <div className="max-w-3xl space-y-16">
           {GROUPS.map((group) => (
             <div key={group.title}>
-              <h2 className="font-serif text-3xl">{group.title}</h2>
+              <h2 className="display h-card">{group.title}</h2>
               <Reveal
                 stagger
                 className="mt-6 divide-y divide-line border-y border-line"

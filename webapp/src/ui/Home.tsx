@@ -7,7 +7,7 @@ import { money, parseAmount, shortMoney } from "../domain/money";
 import { levelOf, moneySplit, needsALook } from "../domain/overview";
 import { comingUp } from "../domain/schedule";
 import { type Envelope, remaining } from "../domain/types";
-import { PocketFace, Rosette } from "./art";
+import { PocketFace } from "./art";
 import { Icon } from "./icons";
 import {
   AmountInput,
@@ -104,7 +104,6 @@ function Totals() {
 
   return (
     <section className="hero" aria-label="Totals">
-      <Rosette />
       <div>
         <h2>Total on hand</h2>
         <p className="hero-total">

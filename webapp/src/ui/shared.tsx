@@ -12,7 +12,6 @@ import { type Budget, store } from "../data/store";
 import { type Entry, envelopeLabel } from "../domain/ledger";
 import { editAmount, money, signedMoney } from "../domain/money";
 import { type Cents, kindOf, remaining } from "../domain/types";
-import { Rosette } from "./art";
 import { Icon } from "./icons";
 
 /** What the side panel is showing. */
@@ -123,7 +122,6 @@ export function Page(props: {
   return (
     <>
       <div className="page-top">
-        <Rosette className="phone-only" />
         <header className="page-head">
           <div className="grow">
             <h1>{props.title}</h1>

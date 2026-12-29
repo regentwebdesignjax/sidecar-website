@@ -5,10 +5,8 @@ import { useEffect } from "react";
 
 /**
  * Keeps `html[data-ground]` in step with whichever `[data-ground]` section is
- * sitting under the nav bar, so the bar takes that section's ink. The homepage
- * story marks every scene; interior pages mark only their dark bands and the
- * footer, and while nothing marked is under the bar the attribute is removed so
- * the normal theme cascade styles the header.
+ * sitting under the nav bar, so the bar takes that section's ink. Only the
+ * green sections are marked; anything else under the bar counts as light.
  */
 export function GroundWatch() {
   const pathname = usePathname();
@@ -24,8 +22,8 @@ export function GroundWatch() {
         if (r.top <= y && r.bottom > y) { ground = s.dataset.ground || null; break; }
       }
       const html = document.documentElement;
-      if (ground === null) html.removeAttribute("data-ground");
-      else if (html.getAttribute("data-ground") !== ground) html.setAttribute("data-ground", ground);
+      const next = ground ?? "light";
+      if (html.getAttribute("data-ground") !== next) html.setAttribute("data-ground", next);
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
     update();
@@ -35,7 +33,6 @@ export function GroundWatch() {
       removeEventListener("scroll", schedule);
       removeEventListener("resize", schedule);
       if (raf) cancelAnimationFrame(raf);
-      document.documentElement.removeAttribute("data-ground");
     };
   }, [pathname]);
 
