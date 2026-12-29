@@ -19,6 +19,7 @@ import { EnvelopePanel, MovePanel } from "./EnvelopePanels";
 import { GroupsPanel } from "./GroupsPanel";
 import { Home } from "./Home";
 import { Icon } from "./icons";
+import { JoinForm, JoinPanel, PeoplePanel } from "./PeoplePanel";
 import { Reports } from "./Reports";
 import { EditScheduled, ScheduleForm } from "./ScheduleForm";
 import { Panel, type PanelRoute, type Shell, ShellContext } from "./shared";
@@ -95,9 +96,11 @@ function SignedIn({ userId }: { userId: string }) {
           option as your iPhone app.
         </p>
         <p className="muted">New here? Set up your budget in the iPhone app first.</p>
-        <button className="primary wide" onClick={signOut}>
+        <button className="wide" onClick={signOut}>
           Sign out and try another way
         </button>
+        <p className="or">or join someone's budget</p>
+        <JoinForm />
       </AuthFrame>
     );
   }
@@ -354,6 +357,8 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
           ) : (
             <ScheduleForm key="schedule" />
           ))}
+        {panel?.kind === "people" && <PeoplePanel userId={profile?.id ?? null} />}
+        {panel?.kind === "join" && <JoinPanel />}
         {panel?.kind === "account" && (
           <Panel title="Account">
             <p>
@@ -365,6 +370,10 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
             <p className={`muted live ${state.live ? "on" : ""}`} role="status">
               {liveText}
             </p>
+            <div className="actions">
+              <button onClick={() => show({ kind: "people" })}>People and sharing</button>
+              <button onClick={() => show({ kind: "join" })}>Join a budget</button>
+            </div>
             <h3>Export</h3>
             <p className="muted">Every transaction, as a CSV file for a spreadsheet.</p>
             <div className="actions">

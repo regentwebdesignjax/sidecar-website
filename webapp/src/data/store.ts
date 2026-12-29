@@ -6,6 +6,7 @@ import type {
   EnvelopeGroup,
   Membership,
   Profile,
+  Role,
   ScheduledItem,
   Summary,
   Transaction,
@@ -17,6 +18,7 @@ import * as repo from "./repo";
 export interface Budget {
   id: string;
   name: string;
+  role: Role;
   canEdit: boolean;
   zone: string;
   summary: Summary;
@@ -68,6 +70,7 @@ const WATCHED = [
   "budgets",
   "scheduled_items",
   "budget_members",
+  "budget_invites",
   "envelope_groups",
 ];
 
@@ -89,6 +92,12 @@ class BudgetStore {
   private fallback: ReturnType<typeof setInterval> | undefined;
   private budgetChannel: { id: string; channel: RealtimeChannel } | null = null;
   private memberChannel: RealtimeChannel | null = null;
+  /**
+   * Budgets this person has just chosen to leave or join. Kept until a load
+   * shows the change, which may not be the load that followed the choice.
+   */
+  private leaving: string | null = null;
+  private joining: string | null = null;
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -119,6 +128,8 @@ class BudgetStore {
     this.generation += 1;
     this.failures = 0;
     this.userId = null;
+    this.leaving = null;
+    this.joining = null;
     clearTimeout(this.retry);
     clearTimeout(this.coalesce);
     clearInterval(this.fallback);
@@ -164,7 +175,13 @@ class BudgetStore {
 
       const previous = this.state.budget;
       if (previous && !memberships.some((m) => m.id === previous.id)) {
-        this.set({ notice: `You no longer have access to ${previous.name}.` });
+        this.set({
+          notice:
+            this.leaving === previous.id
+              ? `You left ${previous.name}.`
+              : `You no longer have access to ${previous.name}.`,
+        });
+        this.leaving = null;
       }
 
       const membership = memberships.find((m) => m.id === budgetId);
@@ -199,6 +216,7 @@ class BudgetStore {
         budget: {
           id: budgetId,
           name: membership.name,
+          role: membership.role,
           canEdit: membership.role !== "viewer",
           zone: budgetZone(zone),
           summary,
@@ -211,6 +229,10 @@ class BudgetStore {
           scheduled,
         },
       });
+      if (this.joining === budgetId) {
+        this.joining = null;
+        this.set({ notice: `You joined ${membership.name}.` });
+      }
     } catch {
       if (!stale()) this.loadFailed();
     }
@@ -239,6 +261,23 @@ class BudgetStore {
 
   async switchBudget(id: string) {
     await repo.setActiveBudget(id);
+    await this.load();
+  }
+
+  /** Said as a notice because every panel closes when the budget changes. */
+  async joinBudget(code: string) {
+    this.joining = await repo.redeemInvite(code);
+    await this.load();
+  }
+
+  async leaveBudget(id: string) {
+    this.leaving = id;
+    try {
+      await repo.leaveBudget(id);
+    } catch (error) {
+      this.leaving = null;
+      throw error;
+    }
     await this.load();
   }
 

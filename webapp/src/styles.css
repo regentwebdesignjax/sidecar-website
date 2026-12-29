@@ -293,6 +293,17 @@ main .page-head button { white-space: nowrap; }
 .meter { grid-column: 1 / -1; display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--fill); }
 .meter .bar { display: block; }
 .over .bar { background: var(--neg); }
+.people li { display: block; padding: 10px 0; }
+.person { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.person-options { padding: 10px 0 6px; font-size: 14px; }
+.person-options .actions { margin-top: 12px; }
+.invite-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 4px 12px; border-radius: 12px; background: var(--chip); font-size: 14px; }
+.invite-code b { display: inline; margin-left: 4px; letter-spacing: 0.12em; user-select: all; }
+.invite-role { margin-bottom: 14px; }
+.hint.after, .hint.neg[role="status"] { margin: 14px 0 0; }
+.panel .leave { margin-top: 22px; }
+input.code { font-size: 20px; font-weight: 700; letter-spacing: 0.16em; text-align: center; text-transform: uppercase; }
+input.code::placeholder { font-weight: 400; }
 .sign-out { border-top: 1px solid var(--line); padding-top: 18px; }
 
 /* Side panel */
