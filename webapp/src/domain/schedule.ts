@@ -1,4 +1,4 @@
-import { type Day, addDays } from "./dates";
+import { type Day, addDays, shortDay, weekday } from "./dates";
 import type { Cents, ScheduledItem, SplitRule } from "./types";
 
 /**
@@ -28,20 +28,114 @@ export function nextDue(from: Day, cadence: string, anchorDay: number): Day {
   return new Date(Date.UTC(year, month, Math.min(anchorDay, lastDay))).toISOString().slice(0, 10);
 }
 
-/** Money due in and out over the next 30 days, counting every occurrence. */
-export function next30Days(items: ScheduledItem[], today: Day): { in: Cents; out: Cents } {
-  const end = addDays(today, 30);
-  const total = { in: 0, out: 0 };
+export interface Occurrence {
+  item: ScheduledItem;
+  day: Day;
+  /** The one the database posts next. Later ones only exist once it has. */
+  next: boolean;
+}
+
+const AHEAD = 30;
+
+/** The last day the 30-day outlook covers. */
+export const horizon = (today: Day): Day => addDays(today, AHEAD);
+
+/** Everything due in the next 30 days, soonest first, counting every repeat. */
+export function occurrences(items: ScheduledItem[], today: Day): Occurrence[] {
+  const end = horizon(today);
+  const due: Occurrence[] = [];
   for (const item of items) {
     let day = item.nextDate;
     // Bounded, so a date left far in the past can't run away.
     for (let count = 0; day <= end && count < 10; count++) {
-      if (item.amount > 0) total.in += item.amount;
-      else total.out -= item.amount;
+      due.push({ item, day, next: count === 0 });
       day = nextDue(day, item.cadence, item.anchorDay);
     }
   }
+  return due.sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/** Money due in and out over the next 30 days. */
+export function next30Days(items: ScheduledItem[], today: Day): { in: Cents; out: Cents } {
+  const total = { in: 0, out: 0 };
+  for (const { item } of occurrences(items, today)) {
+    if (item.amount > 0) total.in += item.amount;
+    else total.out -= item.amount;
+  }
   return total;
+}
+
+export interface Step {
+  day: Day;
+  /** Days from today, 0 for today and for anything overdue. */
+  offset: number;
+  /** What arrives that day, bills aside. */
+  paid: Cents;
+  /** On hand once the day is over. */
+  balance: Cents;
+}
+
+/** How the money on hand moves over the next 30 days if nothing else is spent. */
+export function outlook(balance: Cents, items: ScheduledItem[], today: Day): Step[] {
+  const steps: Step[] = [];
+  let running = balance;
+  for (const { item, day } of occurrences(items, today)) {
+    const on = day < today ? today : day;
+    running += item.amount;
+    const paid = Math.max(0, item.amount);
+    const last = steps.at(-1);
+    if (last?.day === on) {
+      last.balance = running;
+      last.paid += paid;
+    } else {
+      const offset = (Date.parse(on) - Date.parse(today)) / 86_400_000;
+      steps.push({ day: on, offset, paid, balance: running });
+    }
+  }
+  return steps;
+}
+
+/**
+ * The schedule as a list to read down: this week, next week, then the rest.
+ * Anything first due after the 30 days still shows, so it can be changed.
+ */
+export function agenda(items: ScheduledItem[], today: Day) {
+  const end = horizon(today);
+  const later = items
+    .filter((item) => item.nextDate > end)
+    .map((item): Occurrence => ({ item, day: item.nextDate, next: true }))
+    .sort((a, b) => a.day.localeCompare(b.day));
+  const all = [...occurrences(items, today), ...later];
+  const saturday = addDays(today, 6 - new Date(`${today}T00:00:00Z`).getUTCDay());
+  const following = addDays(saturday, 7);
+  return [
+    { title: "This week", from: today, to: saturday, due: all.filter((o) => o.day <= saturday) },
+    {
+      title: "Next week",
+      from: addDays(saturday, 1),
+      to: following,
+      due: all.filter((o) => o.day > saturday && o.day <= following),
+    },
+    { title: "Later", from: null, to: null, due: all.filter((o) => o.day > following) },
+  ].filter((group) => group.due.length > 0);
+}
+
+/** `Rent goes out Friday. Payday is Saturday.`, or null with nothing near. */
+export function comingUp(items: ScheduledItem[], today: Day): string | null {
+  const due = occurrences(items, today);
+  const on = (day: Day) => {
+    if (day <= today) return "today";
+    if (day === addDays(today, 1)) return "tomorrow";
+    return day < addDays(today, 7) ? weekday(day, "long") : `on ${shortDay(day, day)}`;
+  };
+  const bills = due.filter((o) => o.item.amount < 0 && o.day < addDays(today, 7));
+  const first = bills.filter((o) => o.day === bills[0]!.day);
+  const payday = due.find((o) => o.item.amount > 0);
+  const parts = [];
+  if (first.length === 1) parts.push(`${first[0]!.item.name} goes out ${on(first[0]!.day)}.`);
+  if (first.length > 1) parts.push(`${first.length} bills go out ${on(first[0]!.day)}.`);
+  if (payday) parts.push(`Payday is ${on(payday.day)}.`);
+  return parts.join(" ") || null;
 }
 
 export interface SplitPreview {

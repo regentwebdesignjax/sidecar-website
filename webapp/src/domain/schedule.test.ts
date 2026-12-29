@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { cadenceOf, next30Days, nextDue, previewSplit } from "./schedule";
+import {
+  agenda,
+  cadenceOf,
+  comingUp,
+  next30Days,
+  nextDue,
+  outlook,
+  previewSplit,
+} from "./schedule";
 import type { ScheduledItem, SplitRule } from "./types";
 
 const item = (amount: number, cadence: string, nextDate: string): ScheduledItem => ({
@@ -86,5 +94,47 @@ describe("a paycheck's split", () => {
 
   it("leaves everything unallocated without rules", () => {
     expect(preview(100_00, {})).toEqual({ shares: {}, unassigned: 100_00, scaledDown: null });
+  });
+});
+
+describe("what's coming", () => {
+  // A Tuesday.
+  const today = "2026-12-29";
+  const rent = { ...item(-145000, "Monthly", "2027-01-01"), name: "Rent" };
+  const pay = { ...item(340000, "Every 2 weeks", "2027-01-02"), name: "Pay" };
+  const yearly = item(-9900, "Yearly", "2027-08-01");
+
+  it("steps the balance through each day, repeats included", () => {
+    const steps = outlook(317700, [pay, rent, yearly], today);
+    expect(steps.map((s) => [s.offset, s.paid, s.balance])).toEqual([
+      [3, 0, 172700],
+      [4, 340000, 512700],
+      [18, 340000, 852700],
+    ]);
+    const due = next30Days([pay, rent, yearly], today);
+    expect(steps.at(-1)!.balance).toBe(317700 + due.in - due.out);
+  });
+
+  it("adds up a day's items and counts anything overdue as today", () => {
+    const steps = outlook(10000, [item(-500, "Monthly", "2026-12-27"), item(900, "Yearly", today)], today);
+    expect(steps[0]).toMatchObject({ day: today, offset: 0, paid: 900, balance: 10400 });
+  });
+
+  it("groups by week and keeps what's due after the 30 days", () => {
+    const groups = agenda([pay, rent, yearly], today);
+    expect(groups.map((g) => [g.title, g.due.length])).toEqual([
+      ["This week", 2],
+      ["Later", 2],
+    ]);
+    expect(groups[1]!.due.map((o) => o.next)).toEqual([false, true]);
+    // On a Saturday the week ends today.
+    expect(agenda([pay], "2027-01-02")[0]!.to).toBe("2027-01-02");
+  });
+
+  it("says it in a sentence", () => {
+    expect(comingUp([pay, rent], today)).toBe("Rent goes out Friday. Payday is Saturday.");
+    expect(comingUp([rent, { ...rent, id: "x" }], "2026-12-31")).toBe("2 bills go out tomorrow.");
+    expect(comingUp([pay], "2026-12-20")).toBe("Payday is on Jan 2.");
+    expect(comingUp([yearly], today)).toBeNull();
   });
 });

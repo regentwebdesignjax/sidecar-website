@@ -2,19 +2,42 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { supabase } from "../data/client";
 import * as repo from "../data/repo";
 import { passwordProblem } from "../domain/password";
+import { PocketFace, Rosette } from "./art";
 import { ErrorNote } from "./shared";
 
 const APP_STORE = "https://apps.apple.com/app/sidecar-budgeting-made-simple/id6802113235";
 const PROVIDER_NAMES: Record<string, string> = { apple: "Apple", google: "Google" };
 
+/** Made-up envelopes, only there to show what Sidecar is. */
+const SAMPLES = [
+  { icon: "grocery", name: "Groceries", amount: "$227.60", of: "$600", fraction: 0.38 },
+  { icon: "fund", name: "Emergency Fund", amount: "$600.00", of: "$600", fraction: 1 },
+  { icon: "kids", name: "Kids", amount: "$86.00", of: "$120", fraction: 0.72 },
+];
+
 export function AuthFrame({ children }: { children: ReactNode }) {
   return (
-    <main className="auth">
-      <div className="auth-card">
-        <img src="/lockup-dark.webp" alt="Sidecar" className="logo on-light" />
-        {children}
+    <div className="auth">
+      <div className="auth-cover">
+        <Rosette />
+        <img src="/lockup-light.webp" alt="Sidecar" className="logo" />
+        <div className="fan" aria-hidden="true">
+          {SAMPLES.map((s) => (
+            <div className="pocket fine" key={s.icon}>
+              <PocketFace
+                {...s}
+                id={s.icon}
+                level="fine"
+                over=""
+                note={`of ${s.of}`}
+              />
+            </div>
+          ))}
+        </div>
+        <p className="auth-line">Every dollar in an envelope, on your phone and on the web.</p>
       </div>
-    </main>
+      <main className="auth-card">{children}</main>
+    </div>
   );
 }
 
@@ -197,7 +220,7 @@ export function SignIn({ onRecovering }: { onRecovering: (recovering: boolean) =
           </svg>
           Continue with Apple
         </button>
-        <button onClick={() => withProvider("google")} disabled={busy}>
+        <button className="google" onClick={() => withProvider("google")} disabled={busy}>
           <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.5 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z" />
             <path fill="#4285F4" d="M47 24.500c0-1.600-.2-3.100-.4-4.500H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 32 47 24.500z" />

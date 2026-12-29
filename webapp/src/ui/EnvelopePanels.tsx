@@ -5,7 +5,16 @@ import { dayLabel, dayOf, shortDay } from "../domain/dates";
 import { money, parseAmount } from "../domain/money";
 import { remaining } from "../domain/types";
 import { Icon } from "./icons";
-import { AmountInput, EnvelopeSelect, ErrorNote, Money, Panel, useSave, useShell } from "./shared";
+import {
+  AmountInput,
+  EnvelopeSelect,
+  ErrorNote,
+  Figure,
+  Money,
+  Panel,
+  useSave,
+  useShell,
+} from "./shared";
 
 export function MovePanel({ to: preselected }: { to?: string }) {
   const { budget, close, toast, setDirty } = useShell();
@@ -154,7 +163,9 @@ export function EnvelopePanel({ envelopeId }: { envelopeId: string }) {
   return (
     <Panel title={envelope.name}>
       <div className="envelope-head">
-        <strong className="num">{money(cycle.remaining)}</strong>
+        <strong>
+          <Figure cents={cycle.remaining} />
+        </strong>
         <span>
           left of {money(cycle.startedWith)}
           {cycle.start !== null && ` since ${shortDay(dayOf(cycle.start, budget.zone), today)}`}
