@@ -81,6 +81,21 @@ export function shortDay(day: Day, today: Day): string {
   }).format(Date.parse(`${day}T00:00:00Z`));
 }
 
+/** `Fri` or `Friday`. */
+export const weekday = (day: Day, length: "short" | "long"): string =>
+  new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: length }).format(
+    Date.parse(`${day}T00:00:00Z`),
+  );
+
+/** `Tuesday, December 29`. */
+export const longDay = (day: Day): string =>
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(Date.parse(`${day}T00:00:00Z`));
+
 /** `Today` / `Yesterday` / `Aug 9`. */
 export function dayLabel(day: Day, today: Day): string {
   if (day === today) return "Today";

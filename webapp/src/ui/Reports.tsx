@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
-import { money } from "../domain/money";
+import { money, shortMoney } from "../domain/money";
 import { type Bucket, RANGES, type RangeId, checkIn, report } from "../domain/report";
-import { Money, PageHead, useShell } from "./shared";
+import { Rosette } from "./art";
+import { Icon } from "./icons";
+import { Figure, Money, Page, useShell } from "./shared";
 
 export function Reports({
   range,
@@ -17,8 +19,7 @@ export function Reports({
   );
 
   return (
-    <>
-      <PageHead title="Reports" />
+    <Page title="Reports" sub={r.title}>
       <div className="ranges segmented" role="radiogroup" aria-label="Range">
         {RANGES.map(({ id, label }) => (
           <label key={id}>
@@ -37,8 +38,10 @@ export function Reports({
         <section className="box">
           <div className="report-head">
             <div>
-              <h2>Spent · {r.title}</h2>
-              <p className="hero-total num">{money(r.spent)}</p>
+              <h2>Spent</h2>
+              <p className="hero-total">
+                <Figure cents={r.spent} />
+              </p>
             </div>
             {r.delta !== null && (
               <p className="right">
@@ -52,19 +55,30 @@ export function Reports({
           </div>
           <Bars key={r.range} buckets={r.buckets} />
         </section>
-        <dl className="report-sums">
-          <div className="box">
-            <dt>Money in</dt>
-            <dd className="pos">{money(r.income)}</dd>
-          </div>
-          <div className="box">
-            <dt>Net</dt>
-            <dd className={r.net < 0 ? "neg" : "pos"}>{money(r.net)}</dd>
-          </div>
-        </dl>
+        <section className="hero kept">
+          <Rosette />
+          <h2>{r.net < 0 ? "Spent beyond what came in" : "Kept so far"}</h2>
+          <p className="hero-total">
+            <Figure cents={Math.abs(r.net)} />
+          </p>
+          <dl>
+            <div>
+              <dt>Money in</dt>
+              <dd>
+                <Money cents={r.income} />
+              </dd>
+            </div>
+            <div>
+              <dt>Spent</dt>
+              <dd>
+                <Money cents={-r.spent} />
+              </dd>
+            </div>
+          </dl>
+        </section>
         {r.range === "period" ? <CheckIn /> : <WhereItWent breakdown={r.breakdown} />}
       </div>
-    </>
+    </Page>
   );
 }
 
@@ -96,7 +110,7 @@ function Bars({ buckets }: { buckets: Bucket[] }) {
         {buckets.map((bucket, index) => (
           <div
             key={index}
-            className={`column ${bucket.current ? "now" : ""}`}
+            className={`column ${bucket.current ? "now" : ""} ${index === tallest ? "most" : ""}`}
             onPointerEnter={() => setPicked(index)}
             onPointerDown={() => setPicked(index)}
           >
@@ -145,12 +159,12 @@ function CheckIn() {
     <section className="box">
       <h2>Envelopes this pay period</h2>
       {rows.length === 0 && <p className="muted">No envelopes have money in them yet.</p>}
-      <ul className="bars">
+      <ul className="rows spent">
         {rows.map(({ envelope, cycle }) => {
           const over = cycle.remaining < 0;
-          const used = cycle.startedWith > 0 ? cycle.spent / cycle.startedWith : 1;
           return (
             <li key={envelope.id} className={over ? "over" : ""}>
+              <Tile icon={envelope.iconKey} />
               <button
                 className="link"
                 onClick={() => open({ kind: "envelope", envelopeId: envelope.id })}
@@ -158,10 +172,12 @@ function CheckIn() {
                 {envelope.name}
               </button>
               <span className="num">
-                {money(cycle.spent)} of {money(cycle.startedWith)}
+                <b>{money(cycle.spent)}</b> of {shortMoney(cycle.startedWith)}
               </span>
-              <Meter share={used} />
-              {over && <small>Over by {money(-cycle.remaining)}</small>}
+              <Meter share={cycle.startedWith > 0 ? cycle.spent / cycle.startedWith : 1} />
+              <small className="num">
+                {over ? `${money(-cycle.remaining)} over` : `${money(cycle.remaining)} left`}
+              </small>
             </li>
           );
         })}
@@ -181,12 +197,13 @@ function WhereItWent({
     <section className="box">
       <h2>Where it went</h2>
       {breakdown.length === 0 && <p className="muted">No spending in this range.</p>}
-      <ul className="bars">
+      <ul className="rows spent">
         {breakdown.map(({ envelopeId, spent }) => {
           const envelope = envelopeId === null ? null : budget.envelopesById.get(envelopeId);
           const percent = Math.round((spent / total) * 100);
           return (
             <li key={envelopeId ?? "none"}>
+              <Tile icon={envelope?.iconKey ?? "other"} />
               {envelope ? (
                 <button
                   className="link"
@@ -197,16 +214,22 @@ function WhereItWent({
               ) : (
                 <span>{envelopeId === null ? "No envelope" : "Deleted envelope"}</span>
               )}
-              <span>
-                <Money cents={spent} />
-                <span className="share">{percent < 1 ? "<1" : percent}%</span>
-              </span>
+              <b className="num">{money(spent)}</b>
               <Meter share={spent / total} />
+              <small className="num">{percent < 1 ? "<1" : percent}%</small>
             </li>
           );
         })}
       </ul>
     </section>
+  );
+}
+
+function Tile({ icon }: { icon: string }) {
+  return (
+    <span className="icon-tile">
+      <Icon name={icon} size={18} />
+    </span>
   );
 }
 

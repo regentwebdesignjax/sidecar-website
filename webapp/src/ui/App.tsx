@@ -50,8 +50,7 @@ export function App() {
 function Loading() {
   return (
     <main className="loading" role="status">
-      <img src="/lockup-dark.webp" alt="Loading Sidecar" className="logo on-light" />
-      <img src="/lockup-light.webp" alt="" className="logo on-dark" />
+      <img src="/lockup-light.webp" alt="Loading Sidecar" className="logo" />
     </main>
   );
 }
@@ -288,8 +287,7 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
     <ShellContext.Provider value={shell}>
       <div className={`shell ${panel ? "with-panel" : ""}`}>
         <div className="sidebar">
-          <img src="/lockup-dark.webp" alt="Sidecar" className="logo on-light" />
-          <img src="/lockup-light.webp" alt="Sidecar" className="logo on-dark" />
+          <img src="/lockup-light.webp" alt="Sidecar" className="logo" />
           {budgetName}
           <nav aria-label="Main">
             {links}

@@ -1,9 +1,18 @@
-import { type ReactNode, createContext, useContext, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { isDropped } from "../data/repo";
 import { type Budget, store } from "../data/store";
 import { type Entry, envelopeLabel } from "../domain/ledger";
 import { editAmount, money, signedMoney } from "../domain/money";
 import { type Cents, kindOf, remaining } from "../domain/types";
+import { Rosette } from "./art";
 import { Icon } from "./icons";
 
 /** What the side panel is showing. */
@@ -42,6 +51,36 @@ export function Money({ cents, signed }: { cents: Cents; signed?: boolean }) {
   return <span className="num">{signed ? signedMoney(cents) : money(cents)}</span>;
 }
 
+/**
+ * The one large figure on a page. The cents step back, and when the amount
+ * changes each digit rolls to its new place.
+ */
+export function Figure({ cents }: { cents: Cents }) {
+  const text = money(cents);
+  const dot = text.length - 3;
+  // Keyed from the right, so the ones stay the ones when a digit is gained.
+  const roll = (part: string, from: number) =>
+    [...part].map((ch, i) => {
+      const key = text.length - from - i;
+      return ch >= "0" && ch <= "9" ? (
+        <span key={key} className="digit" style={{ "--digit": ch } as CSSProperties}>
+          {ch}
+        </span>
+      ) : (
+        <span key={key}>{ch}</span>
+      );
+    });
+  return (
+    <span className={`figure num ${text.length > 11 ? "long" : ""}`}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {roll(text.slice(0, dot), 0)}
+        <span className="cents">{roll(text.slice(dot), dot)}</span>
+      </span>
+    </span>
+  );
+}
+
 export function AmountInput(props: {
   value: string;
   onChange: (value: string) => void;
@@ -67,32 +106,56 @@ export function AmountInput(props: {
   );
 }
 
-/** A page's title and what can be done there. Phones keep the account here too. */
-export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
+/**
+ * A page: its title, a line on where things stand, what can be done there, and
+ * the sheet of paper the rest sits on. Phones keep the account up here too, and
+ * show the actions at the top of the sheet.
+ */
+export function Page(props: {
+  title: string;
+  sub?: string | false | null;
+  actions?: ReactNode;
+  /** Sits with the title on a phone's green, and on the sheet anywhere wider. */
+  hero?: ReactNode;
+  children: ReactNode;
+}) {
   const { budget, initials, open } = useShell();
   return (
-    <div className="page-head">
-      <h1>{title}</h1>
-      <button
-        className="avatar phone-only"
-        aria-label="Account"
-        onClick={() => open({ kind: "account" })}
-      >
-        {initials}
-      </button>
-      {(children || budget.canEdit) && (
-        <div className="actions">
-          {children}
-          {budget.canEdit && (
-            <button className="primary add" onClick={() => open({ kind: "add" })}>
-              <Icon name="plus" size={18} />
-              Add transaction
-              <kbd aria-hidden="true">N</kbd>
-            </button>
+    <>
+      <div className="page-top">
+        <Rosette className="phone-only" />
+        <header className="page-head">
+          <div className="grow">
+            <h1>{props.title}</h1>
+            {props.sub && <p>{props.sub}</p>}
+          </div>
+          <button
+            className="avatar phone-only"
+            aria-label="Account"
+            onClick={() => open({ kind: "account" })}
+          >
+            {initials}
+          </button>
+          {(props.actions || budget.canEdit) && (
+            <div className="actions">
+              {props.actions}
+              {budget.canEdit && (
+                <button className="primary add" onClick={() => open({ kind: "add" })}>
+                  <Icon name="plus" size={18} />
+                  Add transaction
+                  <kbd aria-hidden="true">N</kbd>
+                </button>
+              )}
+            </div>
           )}
-        </div>
-      )}
-    </div>
+        </header>
+        {props.hero}
+      </div>
+      <div className="sheet">
+        {props.actions && <div className="sheet-actions phone-only">{props.actions}</div>}
+        {props.children}
+      </div>
+    </>
   );
 }
 

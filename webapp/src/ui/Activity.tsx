@@ -7,7 +7,7 @@ import { money } from "../domain/money";
 import { lastPayday, spendingSince } from "../domain/overview";
 import { kindOf } from "../domain/types";
 import { Icon } from "./icons";
-import { EnvelopeSelect, Money, PageHead, describeEntry, useShell } from "./shared";
+import { EnvelopeSelect, Money, Page, describeEntry, useShell } from "./shared";
 
 const DIRECTIONS: { id: Direction; label: string }[] = [
   { id: "all", label: "Everything" },
@@ -50,8 +50,7 @@ export function Activity() {
   });
 
   return (
-    <>
-      <PageHead title="Activity" />
+    <Page title="Activity" sub={`Everything in and out of ${budget.name}`}>
       <div className="filters">
         <label className="search">
           <Icon name="search" size={18} />
@@ -116,7 +115,7 @@ export function Activity() {
         </div>
         <SpendingRail today={today} />
       </div>
-    </>
+    </Page>
   );
 }
 

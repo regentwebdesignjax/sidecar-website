@@ -1,17 +1,20 @@
-import { type CSSProperties, type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import * as repo from "../data/repo";
 import { unallocatedAfter } from "../domain/cycle";
-import { dayLabel, dayOf } from "../domain/dates";
+import { dayLabel, dayOf, longDay } from "../domain/dates";
 import { type Entry, entriesFrom, spentThisMonth } from "../domain/ledger";
 import { money, parseAmount, shortMoney } from "../domain/money";
 import { levelOf, moneySplit, needsALook } from "../domain/overview";
+import { comingUp } from "../domain/schedule";
 import { type Envelope, remaining } from "../domain/types";
+import { PocketFace, Rosette } from "./art";
 import { Icon } from "./icons";
 import {
   AmountInput,
   ErrorNote,
+  Figure,
   Money,
-  PageHead,
+  Page,
   describeEntry,
   sections,
   useSave,
@@ -28,43 +31,58 @@ export function Home({
   const { budget, open } = useShell();
   const [funding, setFunding] = useState(false);
 
-  if (funding && budget.canEdit) return <FundEnvelopes onDone={() => setFunding(false)} />;
+  if (funding && budget.canEdit) {
+    return (
+      <div className="sheet">
+        <FundEnvelopes onDone={() => setFunding(false)} />
+      </div>
+    );
+  }
 
+  const today = dayOf(Date.now(), budget.zone);
   return (
-    <>
-      <PageHead title={greeting(firstName)}>
-        {budget.canEdit && budget.envelopes.length > 0 && (
+    <Page
+      title={greeting(firstName)}
+      sub={comingUp(budget.scheduled, today) ?? longDay(today)}
+      hero={<Totals />}
+      actions={
+        budget.canEdit &&
+        budget.envelopes.length > 0 && (
           <>
             <button onClick={() => open({ kind: "move" })}>Move funds</button>
             <button onClick={() => setFunding(true)}>Fund envelopes</button>
           </>
-        )}
-      </PageHead>
-      <Totals />
+        )
+      }
+    >
       <div className="overview">
         <NeedsALook />
-        <div className="groups">
+        <div className="groups-room">
           {budget.envelopes.length === 0 && (
             <p className="muted">
               No envelopes yet.
               {budget.canEdit && " Make one for each thing you set money aside for."}
             </p>
           )}
-          {budget.envelopes.length > 0 &&
-            sections(budget).map((section) => <Section key={section.id} section={section} />)}
-          {budget.canEdit && (
-            <div className="actions manage">
-              <button onClick={() => open({ kind: "envelope-form" })}>
-                <Icon name="plus" size={18} />
+          <div className="groups">
+            {budget.envelopes.length > 0 &&
+              sections(budget).map((section) => <Section key={section.id} section={section} />)}
+            {budget.canEdit && (
+              <button className="new-envelope" onClick={() => open({ kind: "envelope-form" })}>
+                <Icon name="plus" size={22} />
                 New envelope
               </button>
-              <button onClick={() => open({ kind: "groups" })}>Groups and order</button>
-            </div>
+            )}
+          </div>
+          {budget.canEdit && (
+            <button className="outline manage" onClick={() => open({ kind: "groups" })}>
+              Groups and order
+            </button>
           )}
         </div>
         <Latest onSeeAll={onSeeAll} />
       </div>
-    </>
+    </Page>
   );
 }
 
@@ -86,10 +104,11 @@ function Totals() {
 
   return (
     <section className="hero" aria-label="Totals">
+      <Rosette />
       <div>
         <h2>Total on hand</h2>
         <p className="hero-total">
-          <Money cents={balance} />
+          <Figure cents={balance} />
         </p>
         <p className="hero-note">
           <Money cents={spentThisMonth(budget.transactions, budget.zone, Date.now())} /> spent this
@@ -124,13 +143,18 @@ function Totals() {
   );
 }
 
+/** The widest row is five across, so past that a group simply has the row. */
+const MOST_ACROSS = 5;
+
 function Section({ section }: { section: { id: string; name: string; envelopes: Envelope[] } }) {
   const key = `sidecar.group.${section.id}`;
   const [expanded, setExpanded] = useState(() => localStorage.getItem(key) !== "false");
   const count = section.envelopes.length;
+  // Overspent ones count as empty, as in the totals above.
+  const left = section.envelopes.reduce((sum, e) => sum + Math.max(0, remaining(e)), 0);
 
   return (
-    <section className="group" style={{ "--count": count } as CSSProperties}>
+    <section className={`group across-${Math.min(count, MOST_ACROSS)}`}>
       <h2>
         <button
           aria-expanded={expanded}
@@ -140,9 +164,8 @@ function Section({ section }: { section: { id: string; name: string; envelopes: 
           }}
         >
           <span>{section.name}</span>
-          <small>
-            {count} {count === 1 ? "envelope" : "envelopes"}
-          </small>
+          {/* A lone pocket says it itself, unless it's folded away. */}
+          {(count > 1 || !expanded) && <small className="num">{shortMoney(left)} left</small>}
           <Icon name={expanded ? "up" : "down"} size={16} />
         </button>
       </h2>
@@ -157,57 +180,33 @@ function Section({ section }: { section: { id: string; name: string; envelopes: 
   );
 }
 
-/** Where the slip's top edge sits: full just under the card's top, empty behind the notch. */
-const SLIP_FULL = 14;
-const SLIP_EMPTY = 102;
-
-/** An envelope with a slip of paper in it that sinks as the money is spent. */
 function Pocket({ envelope }: { envelope: Envelope }) {
   const { budget, open } = useShell();
   const cycle = budget.cycles.get(envelope.id)!;
   const level = levelOf(cycle);
-  const of = shortMoney(cycle.startedWith);
-
   return (
     <button
       className={`pocket ${level}`}
       onClick={() => open({ kind: "envelope", envelopeId: envelope.id })}
     >
-      {level !== "over" && (
-        <span
-          className="slip"
-          style={{ top: SLIP_FULL + (1 - cycle.fraction) * (SLIP_EMPTY - SLIP_FULL) }}
-        >
-          {cycle.fraction > 0.25 && `${Math.round(cycle.fraction * 100)}%`}
-        </span>
-      )}
-      <svg viewBox="0 0 200 108" preserveAspectRatio="none" aria-hidden="true">
-        <path
-          d="M0 0 L84 25 Q100 30 116 25 L200 0 V108 H0 Z"
-          strokeWidth={1.5}
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <span className="pocket-text">
-        <span className="pocket-name">
-          <Icon name={envelope.iconKey} size={16} />
-          <span>{envelope.name}</span>
-        </span>
-        <span className="pocket-amount">
-          <Money cents={cycle.remaining} />
-        </span>
-        <small className="num">
-          {level === "over" ? (
-            <b>Over</b>
+      <PocketFace
+        id={envelope.id}
+        icon={envelope.iconKey}
+        name={envelope.name}
+        level={level}
+        fraction={cycle.fraction}
+        over={`${money(-cycle.remaining)} over`}
+        amount={money(cycle.remaining)}
+        note={
+          level === "over" ? (
+            <b>Overspent</b>
           ) : level === "low" ? (
-            <>
-              <b>Low</b>, of {of}
-            </>
+            <b>Nearly empty</b>
           ) : (
-            `of ${of}`
-          )}
-        </small>
-      </span>
+            `of ${shortMoney(cycle.startedWith)}`
+          )
+        }
+      />
     </button>
   );
 }
@@ -221,7 +220,12 @@ function NeedsALook() {
 
   return (
     <section className="box look">
-      <h2>Needs a look</h2>
+      <div className="box-head">
+        <h2>Needs a look</h2>
+        <small>
+          {all.length} {all.length === 1 ? "envelope" : "envelopes"}
+        </small>
+      </div>
       <ul className="rows">
         {all.slice(0, LOOK_LIMIT).map(({ envelope, cycle, level }) => (
           <li key={envelope.id}>
