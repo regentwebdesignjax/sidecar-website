@@ -66,7 +66,7 @@
 .site-header { --nav-ink: #0a2523; --nav-dim: #435653; --nav-bg: rgb(247 240 219 / 0.9); --nav-line: rgb(3 83 82 / 0.13); --nav-chip: rgb(3 83 82 / 0.08); }
 html[data-ground="dark"] .site-header, .site-header.is-open { --nav-ink: #fdf6d8; --nav-dim: #d3d8b8; --nav-bg: rgb(3 66 65 / 0.88); --nav-line: rgb(243 232 188 / 0.14); --nav-chip: rgb(243 232 188 / 0.13); }
 .site-header { color: var(--nav-ink); border-bottom: 1px solid transparent; transition: background-color 300ms, border-color 300ms; }
-.site-header.is-solid { background: var(--nav-bg); border-color: var(--nav-line); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+.site-header.is-solid { background: var(--nav-bg); border-color: var(--nav-line); backdrop-filter: blur(20px); }
 .site-header.is-open { background: #075a58; }
 .nav-link { display: grid; place-items: center; min-height: 2.75rem; padding-inline: 1rem; border-radius: 99px; font-size: 0.94rem; font-weight: 600; color: var(--nav-dim); transition: color 160ms, background-color 160ms; }
 .nav-link:hover { color: var(--nav-ink); }

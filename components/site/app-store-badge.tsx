@@ -7,13 +7,13 @@ import { cn } from "@/lib/utils";
 import { isAppLive, siteConfig } from "@/lib/site.config";
 
 /**
- * Apple's official "Download on the App Store" badge (public/badges/*.svg,
+ * Apple's official "Download on the App Store" badge (public/badges,
  * from Apple's badge service), used unmodified per the App Store marketing
- * guidelines: black on light grounds, white on dark, never under 40px tall,
- * with clear space around it.
+ * guidelines: never under 40px tall, with clear space around it. The black
+ * badge is used everywhere; its own grey outline holds it on the green.
  *
  * While `appStoreUrl` is empty in site.config this renders a "coming soon"
- * state instead of a dead link.
+ * state instead of a dead link; `tone` colours only that state.
  */
 export function AppStoreBadge({
   className,
@@ -37,7 +37,7 @@ export function AppStoreBadge({
         )}
       >
         <img
-          src={tone === "onBand" ? "/badges/app-store-white.svg" : "/badges/app-store-black.svg"}
+          src="/badges/app-store-black.svg"
           alt=""
           width={120}
           height={40}
