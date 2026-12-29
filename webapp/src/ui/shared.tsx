@@ -15,6 +15,8 @@ export type PanelRoute =
   | { kind: "envelope-form"; envelopeId?: string }
   | { kind: "groups" }
   | { kind: "schedule"; scheduledId?: string }
+  | { kind: "people" }
+  | { kind: "join" }
   | { kind: "account" };
 
 export interface Shell {

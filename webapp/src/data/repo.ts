@@ -1,9 +1,11 @@
 import { fromCents, toCents } from "../domain/money";
+import { FunctionsFetchError, FunctionsHttpError } from "@supabase/supabase-js";
 import type {
   Cents,
   Envelope,
   EnvelopeGroup,
   Membership,
+  Person,
   Profile,
   Role,
   ScheduledItem,
@@ -478,6 +480,99 @@ export async function postScheduled(id: string, expectedDate: string) {
 
 export const setActiveBudget = (budgetId: string) =>
   call("set_active_budget", { p_budget: budgetId });
+
+// Sharing ---------------------------------------------------------------------
+
+/** Members in the order they joined, then invites. */
+export async function people(budgetId: string): Promise<Person[]> {
+  const rows: {
+    person_id: string | null;
+    role: string;
+    name: string | null;
+    email: string | null;
+    pending: boolean;
+    code: string | null;
+  }[] = unwrap(await supabase.rpc("budget_people", { p_budget: budgetId }));
+  return rows.map((r) => {
+    const email = r.email ?? "";
+    const role = r.role as Role;
+    return r.pending || r.person_id === null
+      ? { pending: true, email, role, code: r.code }
+      : { pending: false, id: r.person_id, name: r.name?.trim() || email, email, role };
+  });
+}
+
+export interface InviteResult {
+  outcome: "invited" | "already_member";
+  /** Only true when the email service accepted it. */
+  emailed: boolean;
+}
+
+/**
+ * The function runs invite_to_budget as this person, then sends the email.
+ * Inviting an address again replaces its code, so when the answer is lost this
+ * looks for the invite before making another: the first code may already be in
+ * someone's inbox.
+ */
+export async function invite(budgetId: string, address: string, role: Role): Promise<InviteResult> {
+  const email = address.trim().toLowerCase();
+  const pendingCode = async () => {
+    const found = (await people(budgetId)).find((p) => p.pending && p.email === email);
+    return found?.pending ? found.code : null;
+  };
+  const before = await pendingCode();
+
+  const { data, error } = await supabase.functions.invoke("invite-to-budget", {
+    body: { budget_id: budgetId, email, role },
+  });
+  if (!error && data?.outcome) return { outcome: data.outcome, emailed: data.emailed === true };
+
+  if (error instanceof FunctionsHttpError && error.context.status !== 404) {
+    const body = await error.context.json().catch(() => null);
+    throw new RequestError({ message: body?.error ?? "The invite didn't send. Try again." });
+  }
+  if (error instanceof FunctionsFetchError) {
+    const after = await pendingCode();
+    if (after !== null && after !== before) return { outcome: "invited", emailed: false };
+  }
+  // The function can't be reached, but the invite and its code don't need it.
+  const outcome = unwrap(
+    await supabase.rpc("invite_to_budget", { p_budget: budgetId, p_email: email, p_role: role }),
+  );
+  return { outcome, emailed: false };
+}
+
+export async function cancelInvite(budgetId: string, email: string) {
+  requireChange(
+    await supabase
+      .from("budget_invites")
+      .delete()
+      .eq("budget_id", budgetId)
+      .eq("email", email)
+      .select("id"),
+  );
+}
+
+export const setRole = (budgetId: string, userId: string, role: Role) =>
+  call("set_member_role", { p_budget: budgetId, p_user: userId, p_role: role });
+
+export async function removePerson(budgetId: string, userId: string) {
+  requireChange(
+    await supabase
+      .from("budget_members")
+      .delete()
+      .eq("budget_id", budgetId)
+      .eq("user_id", userId)
+      .select("user_id"),
+  );
+}
+
+/** Joins the budget the code belongs to and makes it the one being shown. */
+export async function redeemInvite(code: string): Promise<string> {
+  return unwrap(await supabase.rpc("redeem_invite", { p_token: code }));
+}
+
+export const leaveBudget = (budgetId: string) => call("leave_budget", { p_budget: budgetId });
 
 /** How an address already signs in: "email", "google", "apple". Null when unknown. */
 export async function accountProviders(email: string): Promise<string[] | null> {

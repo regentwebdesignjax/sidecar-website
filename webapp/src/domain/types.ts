@@ -90,6 +90,12 @@ export interface Membership {
   role: Role;
 }
 
+/** Someone on the budget, or an invite nobody has used yet. */
+export type Person =
+  | { pending: false; id: string; name: string; email: string; role: Role }
+  /** The code is null for a viewer, who could use it to give themselves more access. */
+  | { pending: true; email: string; role: Role; code: string | null };
+
 export interface Profile {
   id: string;
   firstName: string;
