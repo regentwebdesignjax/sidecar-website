@@ -162,7 +162,7 @@ select { text-overflow: ellipsis; }
 /* The digit itself is there for its width and for copying; what's seen is the
    strip of ten behind it, which rolls when the digit changes. */
 .digit { position: relative; display: inline-block; line-height: 1.1; color: transparent; clip-path: inset(0 -0.1em); }
-.digit::after { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9" / ""; position: absolute; left: 0; top: 0; white-space: pre; color: var(--digit-ink, var(--ink)); translate: 0 calc(var(--digit) * -1.1em); transition: translate 0.7s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.digit::after { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; position: absolute; left: 0; top: 0; white-space: pre; color: var(--digit-ink, var(--ink)); translate: 0 calc(var(--digit) * -1.1em); transition: translate 0.7s cubic-bezier(0.2, 0.9, 0.25, 1); }
 .cents .digit { --digit-ink: var(--dim); }
 
 .rosette { position: absolute; pointer-events: none; fill: none; stroke: #f3e8bc; stroke-opacity: 0.13; stroke-width: 0.55; }
