@@ -52,20 +52,3 @@ export function Logo({ className, tone = "auto" }: LogoProps) {
     </>
   );
 }
-
-/**
- * Wordmark as live text in Alan Sans — the logotype face. Used where the mark
- * would be redundant, such as the footer sign-off.
- */
-export function Wordmark({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "font-wordmark text-2xl leading-none font-bold tracking-tight italic",
-        className,
-      )}
-    >
-      sidecar
-    </span>
-  );
-}

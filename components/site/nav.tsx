@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 
 import { Logo } from "@/components/site/logo";
-import { Button } from "@/components/ui/button";
 import { navLinks } from "@/lib/site.config";
 import { cn } from "@/lib/utils";
 
@@ -41,18 +40,11 @@ export function Nav() {
   return (
     <>
       <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-colors duration-300 ease-[var(--ease-out-expo)]",
-        // The bar has to be opaque whenever the sheet is open, otherwise the
-        // hero (and the 3D envelopes behind it) show through the top strip.
-        open || scrolled
-          ? "border-b border-line bg-paper/90 backdrop-blur-xl"
-          : "border-b border-transparent",
-      )}
+      className={cn("site-header fixed inset-x-0 top-0 z-50", scrolled && "is-solid", open && "is-open")}
     >
       <nav
         aria-label="Main"
-        className="relative z-10 mx-auto flex h-18 max-w-7xl items-center justify-between px-6 lg:px-10"
+        className="relative z-10 mx-auto flex h-18 max-w-[77.5rem] items-center justify-between px-5 min-[700px]:px-10"
       >
         <Link href="/" aria-label="Sidecar home" className="shrink-0">
           <Logo className="h-7" />
@@ -63,15 +55,7 @@ export function Nav() {
             const active = pathname.startsWith(link.href);
             return (
               <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className={cn(
-                    "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                    active
-                      ? "text-ink"
-                      : "text-dim hover:bg-teal/6 hover:text-ink",
-                  )}
-                >
+                <Link href={link.href} aria-current={active ? "page" : undefined} className="nav-link">
                   {link.label}
                 </Link>
               </li>
@@ -80,9 +64,9 @@ export function Nav() {
         </ul>
 
         <div className="hidden items-center gap-3 md:flex">
-          <Button size="sm" asChild>
-            <Link href="/pricing">Get Sidecar</Link>
-          </Button>
+          <Link href="/pricing" className="btn-cream">
+            Get Sidecar
+          </Link>
         </div>
 
         <div className="flex items-center gap-1 md:hidden">
@@ -92,7 +76,7 @@ export function Nav() {
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"}
-            className="-mr-2 grid size-11 place-items-center rounded-full text-ink"
+            className="nav-burger"
           >
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
@@ -118,7 +102,7 @@ export function Nav() {
         inert={!open}
         aria-hidden={!open}
         className={cn(
-          "fixed inset-x-0 top-18 bottom-0 z-40 overflow-y-auto border-t border-line bg-paper px-6 pt-2 pb-10 transition-all duration-300 ease-[var(--ease-out-expo)] md:hidden",
+          "nav-sheet fixed inset-x-0 top-18 bottom-0 z-40 overflow-y-auto px-5 pt-2 pb-10 transition-all duration-300 ease-[var(--ease-out-expo)] md:hidden",
           open
             ? "visible translate-y-0 opacity-100"
             : "invisible -translate-y-2 opacity-0",
@@ -130,7 +114,6 @@ export function Nav() {
               <Link
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="block border-b border-line py-5 font-serif text-3xl"
               >
                 {link.label}
               </Link>
@@ -140,18 +123,15 @@ export function Nav() {
             <Link
               href="/support"
               onClick={() => setOpen(false)}
-              className="block border-b border-line py-5 font-serif text-3xl"
             >
               Support
             </Link>
           </li>
         </ul>
 
-        <Button className="mt-8 w-full" size="lg" asChild>
-          <Link href="/pricing" onClick={() => setOpen(false)}>
-            Get Sidecar
-          </Link>
-        </Button>
+        <Link href="/pricing" onClick={() => setOpen(false)} className="btn-cream mt-8 w-full">
+          Get Sidecar
+        </Link>
       </div>
     </>
   );

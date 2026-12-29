@@ -1,3 +1,4 @@
+import { PageHero } from "@/components/site/page-hero";
 import { siteConfig } from "@/lib/site.config";
 
 /**
@@ -15,14 +16,14 @@ export function LegalLayout({
   children: React.ReactNode;
 }) {
   return (
-    <article className="px-6 pt-36 pb-24 sm:pt-44 sm:pb-32">
-      <div className="mx-auto max-w-3xl">
-        <h1 className="display text-[clamp(2.5rem,6vw,4rem)]">{title}</h1>
-        <p className="mt-6 text-sm text-faint">
-          Last updated: {siteConfig.legal.lastUpdated}
-        </p>
+    <article>
+      <PageHero small title={title}>
+        <p>Last updated: {siteConfig.legal.lastUpdated}</p>
+      </PageHero>
+      <div className="wrap pt-12 pb-20 sm:pt-16 sm:pb-28">
+        <div className="max-w-3xl">
         {intro && (
-          <div className="mt-8 space-y-5 text-lg leading-relaxed text-ink/85">
+          <div className="space-y-5 text-lg leading-relaxed text-ink/85">
             {intro}
           </div>
         )}
@@ -34,7 +35,7 @@ export function LegalLayout({
         >
           {children}
         </div>
-
+        </div>
       </div>
     </article>
   );

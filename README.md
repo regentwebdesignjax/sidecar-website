@@ -120,10 +120,10 @@ fire — run `node scripts/strip-appledouble.mjs` first, or just use `npm run de
 app/                 one folder per route, plus sitemap.ts and robots.ts
 components/
   motion/            GSAP setup, Lenis smooth scroll, reveal primitives
+  home/              the homepage: hero, paycheck demo, seven screens
   sections/          contact form and pricing cards
-  story/             the homepage story (scroll-craft)
-  site/              nav, footer, logo, App Store badge, legal layout
-  ui/                button, Hero10, the Features card fan
+  site/              nav, page tops, closing section, pockets, phone, legal layout
+  ui/                button
 lib/                 site config, feature and pricing data, cn()
 public/              images, device crops, logos, icons, __forms.html
 scripts/             one-time asset preparation (see below)
@@ -140,30 +140,26 @@ one system rather than two. The core pair is `#035352` Authentic Teal and
 
 The design system defines one cream theme and a teal marketing ground, so the
 site is light-only: no toggle, no `prefers-color-scheme` palette. The nav bar
-still re-inks over dark bands (see the story section above).
+still re-inks over dark bands (see below).
 
-### The homepage story
+### The envelope look
 
-The homepage is a single client component, `components/story/story.tsx`. The
-hero (`components/story/hero.tsx`) runs on GSAP ScrollTrigger; the other six
-scenes run on the scroll-craft engine (`public/scrollcraft/scrollcraft.js`,
-themed by `app/story.css`; the engine is vendored byte-for-byte and never
-edited). Seven scenes on alternating grounds: a layered photographic hero, the
-Sunday-night problem, three steps, the peak (`components/story/screen-roll.tsx`:
-two wheels, screen names and the seven real screens, turning under the scroll
-and meeting in the middle), four privacy refusals, two phones, and a close that
-holds on the App Store button. Scene icons are bespoke SVGs in
-`components/story/icons.tsx`, drawn in the app's Lucide idiom. Scene copy, screens and captions live in
-`components/story/story-data.ts`; the brief, the score, the feel check and the
-contact sheets are in `docs/redesign/`.
+Every page is an envelope: a green top that folds into paper
+(`components/site/page-hero.tsx`, `components/home/hero.tsx`) and a sealed flap
+at the end (`components/site/footer.tsx`). The styles are plain CSS in
+`app/site.css` and share their greens, paper and pockets with the web app
+(`webapp/src/styles.css`). Below 700px layouts stack; 1000px and up is the full
+desktop layout.
+
+The couple behind the green are `public/photos/couple-*-green.webp`: the photos
+in `public/images/`, turned to greyscale and toned from `#013231` to `#1E6A66`.
+That top green is what keeps cream text over them at 4.5:1 or better, so keep it
+if they are remade.
 
 The nav bar takes the ink of whatever `[data-ground]` section is under it
-(`components/site/ground-watch.tsx`), on every page: the story marks each
-scene, interior pages mark their teal bands and the footer.
-
-Under `prefers-reduced-motion` every plane and cue renders at its final state,
-so the depth stays and nothing moves. The page is complete and readable with
-JavaScript disabled.
+(`components/site/ground-watch.tsx`). Under `prefers-reduced-motion` nothing
+moves. `docs/redesign/` is the brief for the earlier homepage; its copy rules
+still hold.
 
 ### Assets
 

@@ -2,22 +2,6 @@ import type { ReactNode } from "react";
 import type { Level } from "../domain/overview";
 import { Icon } from "./icons";
 
-const petals = (count: number, step: number, rx: number, ry: number, cx: number) =>
-  Array.from({ length: count }, (_, i) => (
-    <ellipse key={`${rx}-${i}`} rx={rx} ry={ry} cx={cx} transform={`rotate(${i * step})`} />
-  ));
-
-/** The engraved flower on a banknote, for the green surfaces. */
-const flower = [...petals(36, 10, 96, 38, 34), ...petals(12, 15, 46, 17, 0)];
-
-export function Rosette({ className = "" }: { className?: string }) {
-  return (
-    <svg className={`rosette ${className}`} viewBox="-134 -134 268 268" aria-hidden="true">
-      {flower}
-    </svg>
-  );
-}
-
 /** Where the slip's top edge sits: full just under the card's top, empty behind the notch. */
 const SLIP_FULL = 14;
 const SLIP_EMPTY = 92;

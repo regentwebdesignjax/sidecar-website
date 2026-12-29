@@ -55,7 +55,7 @@ export const plans: Plan[] = [
  * This line is that notice, and the commitment that goes with it.
  */
 export const grandfatherNote =
-  "Already using these? They stay free on your account. Sidecar Plus will only ever gate these features for accounts created after it launches — our Terms promise that existing functionality you rely on won't move behind a paywall, and we intend to keep it.";
+  "Already using these? They stay free on your account. Sidecar Plus will only ever gate these features for accounts created after it launches. Our Terms promise that existing functionality you rely on won't move behind a paywall, and we intend to keep it.";
 
 export const comparison = {
   columns: ["Sidecar", "Bank-linked budgeting apps"],
@@ -86,7 +86,7 @@ export const comparison = {
     },
     {
       label: "Sells or shares your data",
-      sidecar: "No — we don't collect anything to sell",
+      sidecar: "No, we don't collect anything to sell",
       others: "Check the policy carefully",
       sidecarGood: true,
     },

@@ -9,7 +9,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-teal text-sun hover:bg-deep",
+        default:
+          "cursor-pointer bg-linear-to-b from-[#0c6665] to-teal text-sun shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_10px_18px_-12px_rgb(3_60_59/0.8)] hover:brightness-110",
         outline:
           "border border-line bg-transparent text-ink hover:border-teal/40 hover:bg-teal/5",
         secondary: "bg-card text-ink border border-line hover:bg-sun/60",

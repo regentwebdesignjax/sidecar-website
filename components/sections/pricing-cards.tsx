@@ -16,7 +16,7 @@ export function PricingCards() {
         <div
           role="group"
           aria-label="Billing period"
-          className="inline-flex rounded-full border border-line bg-card p-1"
+          className="inline-flex rounded-full bg-[#e9e3ca] p-1 shadow-[inset_0_1px_2px_rgb(10_37_35/0.12)]"
         >
           {(["monthly", "annual"] as const).map((period) => {
             const isAnnual = period === "annual";
@@ -28,8 +28,8 @@ export function PricingCards() {
                 aria-pressed={active}
                 onClick={() => setAnnual(isAnnual)}
                 className={cn(
-                  "rounded-full px-5 py-2 text-sm font-medium capitalize transition-colors",
-                  active ? "bg-teal text-sun" : "text-dim hover:text-ink",
+                  "min-h-11 cursor-pointer rounded-full px-6 text-sm font-semibold capitalize transition-colors",
+                  active ? "bg-card text-teal shadow-[0_1px_3px_rgb(10_37_35/0.2)]" : "text-dim hover:text-ink",
                 )}
               >
                 {period}
@@ -52,16 +52,16 @@ export function PricingCards() {
             <div
               key={plan.id}
               className={cn(
-                "flex flex-col rounded-card border p-8 sm:p-10",
+                "flex flex-col rounded-xl p-7 sm:p-10",
                 isFree
-                  ? "border-teal/25 bg-card shadow-[0_24px_60px_-32px_rgba(4,32,30,0.45)]"
-                  : "border-line bg-transparent",
+                  ? "bg-card shadow-(--shadow-paper)"
+                  : "border border-[#cfc9ab]",
               )}
             >
               <div className="flex items-start justify-between gap-4">
                 <h2 className="font-serif text-3xl">{plan.name}</h2>
                 {plan.badge && (
-                  <span className="eyebrow rounded-full border border-line px-3 py-1.5 text-faint">
+                  <span className="rounded-full bg-sun px-3 py-1.5 text-sm font-semibold text-teal">
                     {plan.badge}
                   </span>
                 )}

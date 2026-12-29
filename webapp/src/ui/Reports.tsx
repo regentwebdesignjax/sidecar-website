@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { money, shortMoney } from "../domain/money";
 import { type Bucket, RANGES, type RangeId, checkIn, report } from "../domain/report";
-import { Rosette } from "./art";
 import { Icon } from "./icons";
 import { Figure, Money, Page, useShell } from "./shared";
 
@@ -56,7 +55,6 @@ export function Reports({
           <Bars key={r.range} buckets={r.buckets} />
         </section>
         <section className="hero kept">
-          <Rosette />
           <h2>{r.net < 0 ? "Spent beyond what came in" : "Kept so far"}</h2>
           <p className="hero-total">
             <Figure cents={Math.abs(r.net)} />

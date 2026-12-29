@@ -28,49 +28,49 @@ export const features: Feature[] = [
     id: "envelopes",
     title: "Give every dollar a job",
     blurb:
-      "Rent, groceries, petrol, the school run — each gets an envelope. Standing in a shop wondering whether you can afford something, the answer is a number rather than a guess.",
+      "Rent, groceries, gas, school lunches: each gets an envelope. Standing in the store wondering whether you can afford something, the answer is a number rather than a guess.",
     icon: Mail,
   },
   {
     id: "split-income",
     title: "Pay that sorts itself",
     blurb:
-      "Tell Sidecar about your paycheck once. Fixed amounts for the bills that don't move, percentages for everything else. A raise or a short week redistributes sensibly without you re-editing anything.",
+      "Tell Sidecar about your paycheck once. Fixed amounts for the bills that don't move, percentages for everything else.",
     icon: BanknoteArrowUp,
   },
   {
     id: "schedule",
     title: "Bills that post themselves",
     blurb:
-      "Scheduled income and bills land on their due date and divide the same way every time. See the next thirty days — money in and money out — before it happens.",
+      "Scheduled income and bills land on their due date and divide the same way every time. See the next thirty days before they happen.",
     icon: CalendarClock,
   },
   {
     id: "split-expense",
-    title: "Split one shop properly",
+    title: "Split one trip properly",
     blurb:
-      "One trip to a big shop is rarely one category. Split it across as many envelopes as it deserves, with a real amount for each, and it stays legible in your history afterwards.",
+      "One big grocery run is rarely one category. Split it across as many envelopes as it deserves.",
     icon: Split,
   },
   {
     id: "activity",
     title: "A ledger you can read",
     blurb:
-      "Every entry grouped by day with a running balance, filterable to money in or money out. Split purchases expand to show exactly where each piece landed.",
+      "Every entry grouped by day with a running balance. Split purchases expand to show where each piece landed.",
     icon: ReceiptText,
   },
   {
     id: "reports",
     title: "Watch where it actually goes",
     blurb:
-      "Spending by envelope over a week, a month, or a quarter, with money in and money out side by side, and this period measured against the last.",
+      "Spending by envelope over a week, a month or a quarter, measured against the last.",
     icon: ChartNoAxesColumn,
   },
   {
     id: "shared",
     title: "Built for two",
     blurb:
-      "Share a budget and you both see the same numbers, updating live. Log a shop on the way home and it's on their phone before you are. Remove someone and their access ends immediately.",
+      "Share a budget and you both see the same numbers, updating live. Remove someone and their access ends immediately.",
     icon: Users,
   },
   {
@@ -84,60 +84,25 @@ export const features: Feature[] = [
     id: "no-bank",
     title: "No bank connection",
     blurb:
-      "Nothing is imported, nothing is synced from your accounts, and we never ask for banking credentials. You enter what you spend — a few seconds a day.",
+      "Nothing is imported, and we never ask for banking credentials. You enter what you spend, a few seconds a day.",
     icon: Landmark,
   },
   {
     id: "no-tracking",
     title: "No ads, no tracking",
     blurb:
-      "No advertising, no analytics, no third-party trackers. We don't sell your information, because we don't collect anything to sell.",
+      "No advertising, no analytics, no third-party trackers. We don't collect anything to sell.",
     icon: EyeOff,
   },
 ];
 
-/** The seven App Store screenshots with their real captions. */
+/** The seven App Store screens, in the order a budget gets used. */
 export const screenshots = [
-  {
-    id: "home",
-    src: "/device/home.webp",
-    label: "Home",
-    caption: "Every dollar gets a job",
-  },
-  {
-    id: "envelopes",
-    src: "/device/envelopes.webp",
-    label: "Envelopes",
-    caption: "See what's left before you spend",
-  },
-  {
-    id: "split-expense",
-    src: "/device/split-expense.webp",
-    label: "Split a shop",
-    caption: "Split one shop across several envelopes",
-  },
-  {
-    id: "activity",
-    src: "/device/activity.webp",
-    label: "Activity",
-    caption: "And see exactly where it landed",
-  },
-  {
-    id: "split-income",
-    src: "/device/split-income.webp",
-    label: "Paychecks",
-    caption: "Divide your pay automatically",
-  },
-  {
-    id: "schedule",
-    src: "/device/schedule.webp",
-    label: "Scheduled",
-    caption: "Bills and paychecks post themselves",
-  },
-  {
-    id: "reports",
-    src: "/device/reports.webp",
-    label: "Reports",
-    caption: "Watch where it actually goes",
-  },
+  { id: "home", src: "/device/home.webp", label: "Home", caption: "Every dollar gets a job.", alt: "The Home screen: total on hand, envelopes, and what is coming up" },
+  { id: "envelopes", src: "/device/envelopes.webp", label: "Envelopes", caption: "See what's left before you spend.", alt: "The Envelopes screen, each one showing what is left in it" },
+  { id: "split-income", src: "/device/split-income.webp", label: "Paycheck", caption: "Divide your pay automatically.", alt: "A paycheck divided across envelopes: fixed amounts first, then percentages" },
+  { id: "schedule", src: "/device/schedule.webp", label: "Scheduled", caption: "Bills and paychecks post themselves.", alt: "Scheduled bills and paychecks for the next 30 days" },
+  { id: "split-expense", src: "/device/split-expense.webp", label: "Add", caption: "Split one grocery run across several envelopes.", alt: "A Costco run split between Groceries and Kids" },
+  { id: "activity", src: "/device/activity.webp", label: "Activity", caption: "And see exactly where it landed.", alt: "The Activity screen, every entry with a running balance" },
+  { id: "reports", src: "/device/reports.webp", label: "Reports", caption: "Watch where it actually goes.", alt: "The Reports screen, spending by envelope" },
 ] as const;

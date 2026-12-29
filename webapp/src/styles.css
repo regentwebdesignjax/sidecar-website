@@ -165,8 +165,6 @@ select { text-overflow: ellipsis; }
 .digit::after { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; position: absolute; left: 0; top: 0; white-space: pre; color: var(--digit-ink, var(--ink)); translate: 0 calc(var(--digit) * -1.1em); transition: translate 0.7s cubic-bezier(0.2, 0.9, 0.25, 1); }
 .cents .digit { --digit-ink: var(--dim); }
 
-.rosette { position: absolute; pointer-events: none; fill: none; stroke: #f3e8bc; stroke-opacity: 0.13; stroke-width: 0.55; }
-
 /* Shell: one sheet of paper in a green frame */
 .logo { height: 30px; width: auto; }
 .shell { display: grid; grid-template-columns: 228px minmax(0, 1fr); min-height: 100vh; background: var(--frame); }
@@ -215,8 +213,6 @@ kbd { font: 600 11px/18px "Instrument Sans", system-ui, sans-serif; border: 1px 
 
 /* Home */
 .hero { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 26px 64px; padding: 34px 36px; border-radius: 26px; background: var(--hero); box-shadow: var(--hero-lift); margin-bottom: 32px; }
-.hero > .rosette { width: 560px; right: -250px; top: -60px; }
-.hero > :not(.rosette) { position: relative; }
 .hero h2, .hero-note, .hero dt { font-size: 14px; font-weight: 600; color: var(--dim); }
 .hero-note, .hero dt { font-weight: 400; }
 .hero-total { font-size: 68px; line-height: 1.1; margin: 4px 0 6px -0.03em; }
@@ -373,7 +369,6 @@ main .page-head button { white-space: nowrap; }
 .report-head .hero-total { font-size: 54px; }
 .report-head small { display: block; }
 .kept { display: block; margin: 0; padding: 24px; }
-.kept > .rosette { width: 340px; right: -150px; top: auto; bottom: -130px; }
 .kept .hero-total { font-size: 46px; }
 .kept dl { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
 .kept dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
@@ -493,9 +488,9 @@ meter::-moz-meter-bar { background: var(--teal); }
 .loading { min-height: 100vh; display: grid; place-content: center; background: var(--frame); }
 .loading .logo { height: 40px; }
 .auth { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.auth-cover { position: sticky; top: 14px; height: calc(100vh - 28px); min-height: 560px; margin: 14px; padding: 44px 28px; overflow: hidden; border-radius: 28px; background: var(--hero); box-shadow: inset 0 1px 0 rgb(243 232 188 / 0.28); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 32px; }
-.auth-cover > .rosette { width: 900px; left: 50%; top: 50%; translate: -50% -50%; stroke-opacity: 0.09; }
-.auth-cover > :not(.rosette) { position: relative; }
+.auth-cover { position: sticky; isolation: isolate; top: 14px; height: calc(100vh - 28px); min-height: 560px; margin: 14px; padding: 44px 28px; overflow: hidden; border-radius: 28px; background: var(--hero); box-shadow: inset 0 1px 0 rgb(243 232 188 / 0.28); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 32px; }
+/* The couple is already toned green, dark enough for the cream text over it. */
+.auth-photo { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .auth-cover .logo { height: 32px; align-self: flex-start; margin-left: 16px; }
 .auth-line { color: #fdf6d8; max-width: 460px; text-align: center; font: 400 34px/1.2 "Newsreader", Georgia, serif; letter-spacing: -0.01em; }
 .fan { display: flex; justify-content: center; width: 100%; }
@@ -537,10 +532,11 @@ meter::-moz-meter-bar { background: var(--teal); }
 }
 @media (max-width: 900px) {
   .auth { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; background: var(--frame); }
-  .auth-cover { position: relative; top: 0; height: auto; min-height: 0; margin: 0; padding: 30px 24px 26px; border-radius: 0; background: none; box-shadow: none; }
+  .auth-cover { position: relative; top: 0; height: auto; margin: 0 0 -28px; padding: 28px 24px 0; min-height: 210px; border-radius: 0; background: none; box-shadow: none; }
   .auth-cover :is(.fan, .auth-line) { display: none; }
+  .auth-cover { justify-content: flex-start; }
+  .auth-photo { object-position: 50% 12%; }
   .auth-cover .logo { align-self: center; margin: 0; }
-  .auth-cover > .rosette { width: 440px; }
   .auth-card { position: relative; place-self: stretch; max-width: none; padding: 34px max(24px, calc(50vw - 200px)) 48px; border-radius: 28px 28px 0 0; background: var(--paper); align-content: start; }
 }
 @media (max-width: 760px) {
@@ -552,8 +548,6 @@ meter::-moz-meter-bar { background: var(--teal); }
   .phone-only { display: grid; }
   /* The title and the balance sit on the green; the rest is a sheet over it. */
   .page-top { position: relative; overflow: hidden; padding: 22px 18px 26px; color: #fdf6d8; --ink: #fdf6d8; --dim: #cdd2b0; --teal: #f3e8bc; }
-  .page-top > .rosette { width: 440px; right: -190px; top: -90px; stroke-opacity: 0.12; }
-  .page-top > :not(.rosette) { position: relative; }
   .sheet { flex: 1; padding: 22px 16px 120px; border-radius: 28px 28px 0 0; background: var(--paper); box-shadow: 0 -14px 30px -12px rgb(0 0 0 / 0.35); }
   .page-head { flex-wrap: nowrap; margin: 0; }
   .page-head > .grow { flex: 1 1 0; }
@@ -564,7 +558,6 @@ meter::-moz-meter-bar { background: var(--teal); }
   .sheet-actions { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-bottom: 22px; }
   .sheet-actions button { padding: 0 8px; }
   .page-top .hero { margin: 24px 0 0; padding: 0; gap: 20px; overflow: visible; border-radius: 0; background: none; box-shadow: none; }
-  .page-top .hero > .rosette { display: none; }
   .page-top .hero-total { font-size: 60px; }
   .report-head .hero-total { font-size: 46px; }
   .box { padding: 20px; }
