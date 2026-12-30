@@ -1,4 +1,4 @@
-import { type Day, addDays, shortDay, weekday } from "./dates";
+import { type Day, addDays } from "./dates";
 import type { Cents, ScheduledItem, SplitRule } from "./types";
 
 /**
@@ -118,24 +118,6 @@ export function agenda(items: ScheduledItem[], today: Day) {
     },
     { title: "Later", from: null, to: null, due: all.filter((o) => o.day > following) },
   ].filter((group) => group.due.length > 0);
-}
-
-/** `Rent goes out Friday. Payday is Saturday.`, or null with nothing near. */
-export function comingUp(items: ScheduledItem[], today: Day): string | null {
-  const due = occurrences(items, today);
-  const on = (day: Day) => {
-    if (day <= today) return "today";
-    if (day === addDays(today, 1)) return "tomorrow";
-    return day < addDays(today, 7) ? weekday(day, "long") : `on ${shortDay(day, day)}`;
-  };
-  const bills = due.filter((o) => o.item.amount < 0 && o.day < addDays(today, 7));
-  const first = bills.filter((o) => o.day === bills[0]!.day);
-  const payday = due.find((o) => o.item.amount > 0);
-  const parts = [];
-  if (first.length === 1) parts.push(`${first[0]!.item.name} goes out ${on(first[0]!.day)}.`);
-  if (first.length > 1) parts.push(`${first.length} bills go out ${on(first[0]!.day)}.`);
-  if (payday) parts.push(`Payday is ${on(payday.day)}.`);
-  return parts.join(" ") || null;
 }
 
 export interface SplitPreview {

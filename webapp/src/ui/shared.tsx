@@ -25,6 +25,8 @@ export type PanelRoute =
   | { kind: "schedule"; scheduledId?: string }
   | { kind: "people" }
   | { kind: "join" }
+  | { kind: "new-budget" }
+  | { kind: "edit-budget" }
   | { kind: "account" };
 
 export interface Shell {
@@ -129,7 +131,7 @@ export function Page(props: {
           </div>
           <button
             className="avatar phone-only"
-            aria-label="Account"
+            aria-label="Account and settings"
             onClick={() => open({ kind: "account" })}
           >
             {initials}

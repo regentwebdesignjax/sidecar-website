@@ -2,6 +2,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { type Cycle, cycles } from "../domain/cycle";
 import { budgetZone } from "../domain/dates";
 import type {
+  Cents,
   Envelope,
   EnvelopeGroup,
   Membership,
@@ -93,11 +94,15 @@ class BudgetStore {
   private budgetChannel: { id: string; channel: RealtimeChannel } | null = null;
   private memberChannel: RealtimeChannel | null = null;
   /**
-   * Budgets this person has just chosen to leave or join. Kept until a load
-   * shows the change, which may not be the load that followed the choice.
+   * Budgets this person has just chosen to leave, or to join or make. Kept
+   * until a load shows the change, which may not be the one that followed the
+   * choice.
    */
   private leaving: string | null = null;
-  private joining: string | null = null;
+  private arriving: { id: string; say: (name: string) => string } | null = null;
+  /** The last look chosen, and the saves still on their way, sent in order. */
+  private look: { theme: Profile["theme"] } | null = null;
+  private lookSaves: Promise<unknown> = Promise.resolve();
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -129,7 +134,8 @@ class BudgetStore {
     this.failures = 0;
     this.userId = null;
     this.leaving = null;
-    this.joining = null;
+    this.arriving = null;
+    this.look = null;
     clearTimeout(this.retry);
     clearTimeout(this.coalesce);
     clearInterval(this.fallback);
@@ -166,12 +172,14 @@ class BudgetStore {
       if (stale()) return;
       if (error || !data.session) throw error ?? new Error("Couldn't reach your account.");
 
-      const [budgetId, profile, memberships] = await Promise.all([
+      const [budgetId, saved, memberships] = await Promise.all([
         repo.currentBudgetId(),
         repo.profile(userId),
         repo.memberships(),
       ]);
       if (stale()) return;
+      // A look chosen while this was loading wins over the one it read.
+      const withLook = () => saved && { ...saved, theme: this.look?.theme ?? saved.theme };
 
       const previous = this.state.budget;
       if (previous && !memberships.some((m) => m.id === previous.id)) {
@@ -189,7 +197,7 @@ class BudgetStore {
         if (memberships.length > 0) throw new Error("Couldn't load your budget.");
         this.failures = 0;
         this.watchBudget(null);
-        this.set({ status: "empty", profile, memberships, budget: null });
+        this.set({ status: "empty", profile: withLook(), memberships, budget: null });
         return;
       }
 
@@ -211,7 +219,7 @@ class BudgetStore {
       // Applied together, so the screen never mixes two loads' numbers.
       this.set({
         status: "ready",
-        profile,
+        profile: withLook(),
         memberships,
         budget: {
           id: budgetId,
@@ -229,9 +237,10 @@ class BudgetStore {
           scheduled,
         },
       });
-      if (this.joining === budgetId) {
-        this.joining = null;
-        this.set({ notice: `You joined ${membership.name}.` });
+      if (this.arriving?.id === budgetId) {
+        const notice = this.arriving.say(membership.name);
+        this.arriving = null;
+        this.set({ notice });
       }
     } catch {
       if (!stale()) this.loadFailed();
@@ -259,6 +268,34 @@ class BudgetStore {
     void this.load();
   };
 
+  /** Shows at once. If it can't be saved it goes back, and this throws. */
+  async setTheme(theme: Profile["theme"]) {
+    const { profile } = this.state;
+    if (!profile || theme === profile.theme) return;
+    const before = profile.theme;
+    const look = { theme };
+    this.look = look;
+    this.set({ profile: { ...profile, theme } });
+
+    const save = this.lookSaves.then(() => repo.setTheme(profile.id, theme));
+    this.lookSaves = save.catch(() => {});
+    try {
+      await save;
+    } catch (error) {
+      const now = this.state.profile;
+      if (this.look === look && now?.id === profile.id) {
+        this.set({ profile: { ...now, theme: before } });
+      }
+      throw error;
+    } finally {
+      if (this.look === look) {
+        this.look = null;
+        // Replaces any load that read the account before this was saved.
+        void this.load();
+      }
+    }
+  }
+
   async switchBudget(id: string) {
     await repo.setActiveBudget(id);
     await this.load();
@@ -266,7 +303,40 @@ class BudgetStore {
 
   /** Said as a notice because every panel closes when the budget changes. */
   async joinBudget(code: string) {
-    this.joining = await repo.redeemInvite(code);
+    const id = await repo.redeemInvite(code);
+    this.arriving = { id, say: (name) => `You joined ${name}.` };
+    await this.load();
+  }
+
+  /** Safe to repeat: a budget made meanwhile, here or on a phone, is shown as it is. */
+  async startFirstBudget(balance: Cents) {
+    if ((await repo.memberships()).length === 0) {
+      const id = await repo.startFirstBudget(balance);
+      this.arriving = {
+        id,
+        say: () =>
+          balance > 0
+            ? "Your budget is ready. Your money is in Unallocated: use Fund envelopes to share it out."
+            : "Your budget is ready. Add your first paycheck, then share it out between your envelopes.",
+      };
+    }
+    await this.load();
+  }
+
+  async createBudget(name: string, balance: Cents) {
+    const before = new Set(this.state.memberships.map((m) => m.id));
+    let id: string;
+    try {
+      id = await repo.createBudget(name, balance);
+    } catch (error) {
+      // No answer. It may have been made all the same, and trying again would
+      // make a second one.
+      if (!repo.isDropped(error)) throw error;
+      const made = (await repo.memberships()).find((m) => !before.has(m.id) && m.name === name);
+      if (!made) throw error;
+      id = made.id;
+    }
+    this.arriving = { id, say: () => `${name} is ready.` };
     await this.load();
   }
 

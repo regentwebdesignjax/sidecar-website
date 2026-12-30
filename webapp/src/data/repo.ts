@@ -106,6 +106,11 @@ export async function profile(userId: string): Promise<Profile | null> {
     : null;
 }
 
+/** The look is saved on the account, so the iPhone app follows it too. */
+export async function setTheme(userId: string, theme: Profile["theme"]) {
+  requireChange(await supabase.from("profiles").update({ theme }).eq("id", userId).select("id"));
+}
+
 export async function timezone(budgetId: string): Promise<string | null> {
   const rows = unwrap(
     await supabase.from("budgets").select("timezone").eq("id", budgetId).limit(1),
@@ -117,13 +122,17 @@ export async function summary(budgetId: string): Promise<Summary> {
   const rows = unwrap(
     await supabase
       .from("budget_summary")
-      .select("balance, unallocated")
+      .select("balance, unallocated, starting_balance")
       .eq("budget_id", budgetId)
       .limit(1),
   );
   const row = rows[0];
   if (!row) throw new RequestError({ message: "This budget couldn't be read." });
-  return { balance: toCents(row.balance), unallocated: toCents(row.unallocated) };
+  return {
+    balance: toCents(row.balance),
+    unallocated: toCents(row.unallocated),
+    startingBalance: toCents(row.starting_balance),
+  };
 }
 
 export async function envelopes(budgetId: string): Promise<Envelope[]> {
@@ -480,6 +489,48 @@ export async function postScheduled(id: string, expectedDate: string) {
 
 export const setActiveBudget = (budgetId: string) =>
   call("set_active_budget", { p_budget: budgetId });
+
+/**
+ * The first budget on an account, with the envelopes to start from. If the
+ * account has a budget by now, this sets that one's starting balance instead,
+ * so check first.
+ */
+export async function startFirstBudget(balance: Cents): Promise<string> {
+  return unwrap(
+    await supabase.rpc("bootstrap_budget", {
+      // The name came with the account; these only fill gaps.
+      p_first: "",
+      p_last: "",
+      p_email: "",
+      p_balance: fromCents(balance),
+      p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    }),
+  );
+}
+
+/** Another budget, which also becomes the one being shown. */
+export async function createBudget(name: string, balance: Cents): Promise<string> {
+  return unwrap(
+    await supabase.rpc("create_budget", { p_name: name, p_balance: fromCents(balance) }),
+  );
+}
+
+/** Only what's given changes. */
+export async function updateBudget(
+  budgetId: string,
+  { name, startingBalance }: { name?: string; startingBalance?: Cents },
+) {
+  requireChange(
+    await supabase
+      .from("budgets")
+      .update({
+        ...(name !== undefined && { name }),
+        ...(startingBalance !== undefined && { starting_balance: fromCents(startingBalance) }),
+      })
+      .eq("id", budgetId)
+      .select("id"),
+  );
+}
 
 // Sharing ---------------------------------------------------------------------
 

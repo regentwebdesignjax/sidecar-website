@@ -60,16 +60,24 @@ export function sanitizeAmount(input: string): string {
 }
 
 /**
- * What a field holds after an edit. A third decimal place or a second
- * separator typed at the end is refused, rather than re-read as grouping
- * ("12.34" then "5" isn't 12,345).
+ * What a field holds after an edit. One typed character, wherever the cursor
+ * is, is refused when it would leave a second separator, a third decimal place
+ * or a ninth whole digit, rather than re-read as grouping ("1.23" with a 4
+ * slipped in, "1.423", isn't 1,423).
  */
 export function editAmount(old: string, next: string): string {
-  const dot = old.indexOf(".");
-  if (dot >= 0 && next.length === old.length + 1 && next.startsWith(old)) {
-    if (/[.,]$/.test(next) || old.length - dot - 1 >= 2) return old;
+  if (isOneInsertion(old, next)) {
+    const [whole, places = "", ...more] = next.split(/[.,]/);
+    if (more.length > 0 || whole!.length > 8 || places.length > 2) return old;
   }
   return sanitizeAmount(next);
+}
+
+function isOneInsertion(old: string, next: string): boolean {
+  if (next.length !== old.length + 1) return false;
+  let same = 0;
+  while (same < old.length && old[same] === next[same]) same++;
+  return old.slice(same) === next.slice(same + 1);
 }
 
 export const parseAmount = (raw: string): Cents => (raw === "" ? 0 : toCents(raw));

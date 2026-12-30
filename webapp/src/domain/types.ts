@@ -82,6 +82,8 @@ export interface ScheduledItem {
 export interface Summary {
   balance: Cents;
   unallocated: Cents;
+  /** What the budget began with, before any entry. */
+  startingBalance: Cents;
 }
 
 export interface Membership {
