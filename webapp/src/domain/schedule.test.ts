@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   agenda,
   cadenceOf,
-  comingUp,
   next30Days,
   nextDue,
   outlook,
@@ -129,12 +128,5 @@ describe("what's coming", () => {
     expect(groups[1]!.due.map((o) => o.next)).toEqual([false, true]);
     // On a Saturday the week ends today.
     expect(agenda([pay], "2027-01-02")[0]!.to).toBe("2027-01-02");
-  });
-
-  it("says it in a sentence", () => {
-    expect(comingUp([pay, rent], today)).toBe("Rent goes out Friday. Payday is Saturday.");
-    expect(comingUp([rent, { ...rent, id: "x" }], "2026-12-31")).toBe("2 bills go out tomorrow.");
-    expect(comingUp([pay], "2026-12-20")).toBe("Payday is on Jan 2.");
-    expect(comingUp([yearly], today)).toBeNull();
   });
 });

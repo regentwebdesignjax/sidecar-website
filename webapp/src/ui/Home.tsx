@@ -5,7 +5,6 @@ import { dayLabel, dayOf, longDay } from "../domain/dates";
 import { type Entry, entriesFrom, spentThisMonth } from "../domain/ledger";
 import { money, parseAmount, shortMoney } from "../domain/money";
 import { levelOf, moneySplit, needsALook } from "../domain/overview";
-import { comingUp } from "../domain/schedule";
 import { type Envelope, remaining } from "../domain/types";
 import { PocketFace } from "./art";
 import { Icon } from "./icons";
@@ -43,7 +42,7 @@ export function Home({
   return (
     <Page
       title={greeting(firstName)}
-      sub={comingUp(budget.scheduled, today) ?? longDay(today)}
+      sub={longDay(today)}
       hero={<Totals />}
       actions={
         budget.canEdit &&
