@@ -186,7 +186,7 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
   const initials = (
     initial(profile?.firstName) + initial(profile?.lastName) || initial(name)
   ).toUpperCase();
-  const liveText = state.live ? "Live with your phone" : "Syncs every minute";
+  const liveText = state.live ? "Synced with your phone" : "Syncs every minute";
 
   const shell = useMemo<Shell>(
     () => ({
