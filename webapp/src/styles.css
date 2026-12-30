@@ -213,21 +213,12 @@ kbd { font: 600 11px/18px "Instrument Sans", system-ui, sans-serif; border: 1px 
 
 /* Home */
 .hero { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 26px 64px; padding: 34px 36px; border-radius: 26px; background: var(--hero); box-shadow: var(--hero-lift); margin-bottom: 32px; }
-.hero h2, .hero-note, .hero dt { font-size: 14px; font-weight: 600; color: var(--dim); }
-.hero-note, .hero dt { font-weight: 400; }
+.hero h2, .hero dt { font-size: 14px; font-weight: 600; color: var(--dim); }
+.hero dt { font-weight: 400; }
 .hero-total { font-size: 68px; line-height: 1.1; margin: 4px 0 6px -0.03em; }
-.split { flex: 999 1 280px; min-width: 0; display: grid; gap: 18px; }
-.split-bar { display: flex; gap: 3px; height: 12px; }
-.split-bar span { flex: 1 1 0; min-width: 4px; border-radius: 3px; background: var(--shade); transition: flex-grow 0.7s cubic-bezier(0.2, 0.9, 0.25, 1); }
-.split dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 14px 16px; }
-.split dl > div { min-width: 0; }
-.split dt { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.split dt::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 3px; background: var(--shade); }
-.split dd { margin-top: 2px; font-size: 17px; font-weight: 600; }
-.shade-1 { --shade: #f3e8bc; }
-.shade-2 { --shade: #c2c7a1; }
-.shade-3 { --shade: #93b09c; }
-.shade-4 { --shade: #64968d; }
+.hero-figures { display: flex; }
+.hero-figures > div + div { margin-left: 28px; padding-left: 28px; border-left: 1px solid rgb(243 232 188 / 0.2); }
+.hero-figures dd { margin-top: 2px; font-size: 20px; font-weight: 600; }
 .overview { display: grid; grid-template: "groups look" auto "groups latest" 1fr / minmax(0, 1fr) 300px; column-gap: 28px; align-items: start; }
 .look { grid-area: look; margin-bottom: 20px; padding-bottom: 10px; }
 .look li { min-height: 70px; }
@@ -520,7 +511,6 @@ meter::-moz-meter-bar { background: var(--teal); }
 @container (max-width: 860px) {
   .overview { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
   .look { margin: 0; }
-  .split dl { grid-template-columns: 1fr 1fr; }
   .activity { grid-template-columns: minmax(0, 1fr); }
   .rail { display: none; }
 }

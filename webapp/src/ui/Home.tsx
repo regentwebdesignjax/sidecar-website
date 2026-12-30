@@ -4,7 +4,7 @@ import { unallocatedAfter } from "../domain/cycle";
 import { dayLabel, dayOf, longDay } from "../domain/dates";
 import { type Entry, entriesFrom, spentThisMonth } from "../domain/ledger";
 import { money, parseAmount, shortMoney } from "../domain/money";
-import { levelOf, moneySplit, needsALook } from "../domain/overview";
+import { levelOf, needsALook } from "../domain/overview";
 import { type Envelope, remaining } from "../domain/types";
 import { PocketFace } from "./art";
 import { Icon } from "./icons";
@@ -91,15 +91,10 @@ function greeting(name: string | null) {
   return name ? `${hello}, ${name}` : hello;
 }
 
-/** The total on hand, and which groups are holding it. */
+/** The total on hand, and the two amounts no group below shows. */
 function Totals() {
   const { budget } = useShell();
   const { balance, unallocated } = budget.summary;
-  const slices = moneySplit(sections(budget), unallocated).map((slice, index, all) => ({
-    ...slice,
-    // Unallocated keeps the last shade however many groups there are.
-    shade: `shade-${index === all.length - 1 ? 4 : index + 1}`,
-  }));
 
   return (
     <section className="hero" aria-label="Totals">
@@ -108,35 +103,21 @@ function Totals() {
         <p className="hero-total">
           <Figure cents={balance} />
         </p>
-        <p className="hero-note">
-          <Money cents={spentThisMonth(budget.transactions, budget.zone, Date.now())} /> spent this
-          month
-        </p>
       </div>
-      <div className="split">
-        <div className="split-bar" aria-hidden="true">
-          {slices
-            .filter((s) => s.amount > 0)
-            .map((s) => (
-              <span
-                key={s.id}
-                className={s.shade}
-                style={{ flexGrow: s.amount }}
-                title={`${s.name}: ${money(s.amount)}`}
-              />
-            ))}
+      <dl className="hero-figures">
+        <div>
+          <dt>Unallocated</dt>
+          <dd>
+            <Money cents={unallocated} />
+          </dd>
         </div>
-        <dl>
-          {slices.map((s) => (
-            <div key={s.id} className={s.shade}>
-              <dt>{s.name}</dt>
-              <dd>
-                <Money cents={s.amount} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+        <div>
+          <dt>Spent this month</dt>
+          <dd>
+            <Money cents={spentThisMonth(budget.transactions, budget.zone, Date.now())} />
+          </dd>
+        </div>
+      </dl>
     </section>
   );
 }

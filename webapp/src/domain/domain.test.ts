@@ -3,7 +3,7 @@ import { cycles, unallocatedAfter } from "./cycle";
 import { dayLabel, dayOf, instantOn, occurredAtFor } from "./dates";
 import { type LedgerFilter, entriesFrom, ledgerDays, spentThisMonth } from "./ledger";
 import { editAmount, money, parseAmount, sanitizeAmount, signedMoney } from "./money";
-import { lastPayday, moneySplit, needsALook, spendingSince } from "./overview";
+import { lastPayday, needsALook, spendingSince } from "./overview";
 import { passwordProblem } from "./password";
 import type { Envelope, Transaction, Transfer } from "./types";
 
@@ -258,27 +258,6 @@ describe("ledger", () => {
 });
 
 describe("overview", () => {
-  const group = (id: string, ...envelopes: Envelope[]) => ({ id, name: id, envelopes });
-
-  it("splits the total so the slices add up, counting an overspent envelope as empty", () => {
-    const slices = moneySplit(
-      [group("everyday", envelope("a", 5000, 2000), envelope("b", 1000, 2500))],
-      4000,
-    );
-    expect(slices.map((s) => [s.name, s.amount])).toEqual([
-      ["everyday", 3000],
-      ["Unallocated", 4000],
-    ]);
-  });
-
-  it("folds groups past the third together, losing no money", () => {
-    const groups = ["a", "b", "c", "d"].map((id) => group(id, envelope(id, 1000, 0)));
-    const slices = moneySplit(groups, 0);
-    expect(slices.map((s) => s.name)).toEqual(["a", "b", "Other", "Unallocated"]);
-    expect(slices.reduce((sum, s) => sum + s.amount, 0)).toBe(4000);
-    expect(moneySplit(groups.slice(0, 3), 0)).toHaveLength(4);
-  });
-
   it("points out overspent envelopes, then low ones, but not a paid bill", () => {
     const all = [
       envelope("paid", 10_000, 10_000),

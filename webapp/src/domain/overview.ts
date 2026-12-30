@@ -1,36 +1,5 @@
 import type { Cycle } from "./cycle";
-import { type Cents, type Envelope, type Transaction, remaining } from "./types";
-
-export interface Slice {
-  id: string;
-  name: string;
-  amount: Cents;
-}
-
-/** The bar has four shades, and unallocated always takes the last. */
-const GROUP_SLICES = 3;
-
-/**
- * Where the total on hand sits: each group's envelopes, then unallocated. An
- * overspent envelope counts as empty, because its overspend already came out
- * of unallocated, so the slices always add up to the total.
- */
-export function moneySplit(
-  groups: { id: string; name: string; envelopes: Envelope[] }[],
-  unallocated: Cents,
-): Slice[] {
-  const slices = groups.map(({ id, name, envelopes }) => ({
-    id,
-    name,
-    amount: envelopes.reduce((sum, e) => sum + Math.max(0, remaining(e)), 0),
-  }));
-  const shown = slices.length > GROUP_SLICES ? slices.slice(0, GROUP_SLICES - 1) : slices;
-  const rest = slices.slice(shown.length);
-  if (rest.length > 0) {
-    shown.push({ id: "rest", name: "Other", amount: rest.reduce((sum, s) => sum + s.amount, 0) });
-  }
-  return [...shown, { id: "unallocated", name: "Unallocated", amount: unallocated }];
-}
+import { type Cents, type Envelope, type Transaction } from "./types";
 
 export type Level = "over" | "low" | "fine";
 
