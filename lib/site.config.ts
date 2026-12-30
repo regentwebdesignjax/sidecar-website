@@ -8,6 +8,9 @@ export const siteConfig = {
     "Envelope budgeting for people who want to know what they can actually spend. No bank connection, no ads, no tracking. Share a budget with your partner and both see the same numbers, live.",
   url: "https://sidecar.regentmediagroup.com",
 
+  /** The web app, which opens on its sign-in screen. */
+  webAppUrl: "https://app.sidecar.regentmediagroup.com/",
+
   /**
    * Deliberately locale-less. Apple redirects to the visitor's own storefront
    * from this form; hardcoding the canonical /us/ path would send everyone to

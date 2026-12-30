@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 
 import { Logo } from "@/components/site/logo";
-import { navLinks } from "@/lib/site.config";
+import { navLinks, siteConfig } from "@/lib/site.config";
 import { cn } from "@/lib/utils";
 
 export function Nav() {
@@ -63,7 +63,10 @@ export function Nav() {
           })}
         </ul>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2 md:flex">
+          <a href={siteConfig.webAppUrl} className="btn-login">
+            Log in
+          </a>
           <Link href="/pricing" className="btn-cream">
             Get Sidecar
           </Link>
@@ -132,6 +135,9 @@ export function Nav() {
         <Link href="/pricing" onClick={() => setOpen(false)} className="btn-cream mt-8 w-full">
           Get Sidecar
         </Link>
+        <a href={siteConfig.webAppUrl} className="btn-login mt-3 w-full">
+          Log in
+        </a>
       </div>
     </>
   );
