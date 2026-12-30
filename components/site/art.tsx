@@ -9,10 +9,13 @@ export function GreenPhoto({ of, eager = false }: { of: "smiling" | "phones"; ea
   return (
     // eslint-disable-next-line @next/next/no-img-element -- static export: no image optimizer
     <img
-      src={`/photos/couple-${of}-green.webp`}
+      // The photo covers the header, so a tall one draws it wider than the screen.
+      sizes="(min-width: 1800px) 100vw, 1800px"
+      srcSet={[1600, 2400, 3840].map((w) => `/photos/couple-${of}-green-${w}.webp ${w}w`).join(", ")}
+      src={`/photos/couple-${of}-green-1600.webp`}
       alt=""
-      width={1600}
-      height={900}
+      width={3840}
+      height={2160}
       fetchPriority={eager ? "high" : undefined}
       className={cn("green-photo", `green-photo-${of}`)}
     />

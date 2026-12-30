@@ -19,7 +19,13 @@ export function AuthFrame({ children }: { children: ReactNode }) {
   return (
     <div className="auth">
       <div className="auth-cover">
-        <img src="/couple-green.webp" alt="" className="auth-photo" />
+        <img
+          sizes="(max-width: 900px) 100vw, 1300px"
+          srcSet="/couple-green-1200.webp 1200w, /couple-green-1800.webp 1800w, /couple-green-2600.webp 2600w"
+          src="/couple-green-1200.webp"
+          alt=""
+          className="auth-photo"
+        />
         <img src="/lockup-light.webp" alt="Sidecar" className="logo" />
         <div className="fan" aria-hidden="true">
           {SAMPLES.map((s) => (
