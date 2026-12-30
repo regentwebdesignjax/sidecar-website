@@ -2,6 +2,7 @@ import {
   type MouseEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -63,14 +64,6 @@ function SignedIn({ userId }: { userId: string }) {
     store.start(userId);
     return () => store.stop();
   }, [userId]);
-
-  const theme = state.profile?.theme ?? "light";
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    return () => {
-      delete document.documentElement.dataset.theme;
-    };
-  }, [theme]);
 
   if (state.status === "failed") {
     return (
@@ -179,6 +172,13 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
 
   const profile = state.profile;
   const theme = profile?.theme ?? "light";
+  // Only while a budget is open: signing in and setting up always stay light.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    return () => {
+      delete document.documentElement.dataset.theme;
+    };
+  }, [theme]);
   const name =
     [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || profile?.email || "You";
   // Spread, not indexed: an emoji is two code units and must not be cut in half.
