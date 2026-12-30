@@ -129,7 +129,7 @@ export function Page(props: {
           </div>
           <button
             className="avatar phone-only"
-            aria-label="Account"
+            aria-label="Account and settings"
             onClick={() => open({ kind: "account" })}
           >
             {initials}

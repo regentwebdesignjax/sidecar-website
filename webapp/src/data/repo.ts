@@ -106,6 +106,11 @@ export async function profile(userId: string): Promise<Profile | null> {
     : null;
 }
 
+/** The look is saved on the account, so the iPhone app follows it too. */
+export async function setTheme(userId: string, theme: Profile["theme"]) {
+  requireChange(await supabase.from("profiles").update({ theme }).eq("id", userId).select("id"));
+}
+
 export async function timezone(budgetId: string): Promise<string | null> {
   const rows = unwrap(
     await supabase.from("budgets").select("timezone").eq("id", budgetId).limit(1),

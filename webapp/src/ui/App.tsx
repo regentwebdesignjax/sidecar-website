@@ -108,6 +108,11 @@ function SignedIn({ userId }: { userId: string }) {
   return <Main key={state.budget.id} state={state} budget={state.budget} />;
 }
 
+const LOOKS = [
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+] as const;
+
 const PAGES = [
   { path: "/", label: "Home", icon: "home" },
   { path: "/upcoming", label: "Upcoming", icon: "calendar" },
@@ -170,6 +175,7 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
   const toast = useCallback((text: string) => setMessage({ text }), []);
 
   const profile = state.profile;
+  const theme = profile?.theme ?? "light";
   const name =
     [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || profile?.email || "You";
   // Spread, not indexed: an emoji is two code units and must not be cut in half.
@@ -294,7 +300,7 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
           </nav>
           <button
             className="account"
-            aria-label="Account"
+            aria-label="Account and settings"
             onClick={() => show({ kind: "account" })}
           >
             <span className="avatar">{initials}</span>
@@ -358,11 +364,30 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
         {panel?.kind === "people" && <PeoplePanel userId={profile?.id ?? null} />}
         {panel?.kind === "join" && <JoinPanel />}
         {panel?.kind === "account" && (
-          <Panel title="Account">
+          <Panel title="Settings">
             <p>
               <b>{name}</b>
             </p>
             {profile?.email && profile.email !== name && <p className="muted">{profile.email}</p>}
+            <h3>Appearance</h3>
+            <div className="segmented" role="radiogroup" aria-label="Appearance">
+              {LOOKS.map((look) => (
+                <label key={look.id}>
+                  <input
+                    type="radio"
+                    name="appearance"
+                    checked={theme === look.id}
+                    onChange={() =>
+                      store
+                        .setTheme(look.id)
+                        .catch(() => toast("Couldn't save the appearance. Try again."))
+                    }
+                  />
+                  <span>{look.label}</span>
+                </label>
+              ))}
+            </div>
+            <p className="muted look-note">Changes your iPhone app too.</p>
             <h3>Budget</h3>
             {budgetName}
             <p className={`muted live ${state.live ? "on" : ""}`} role="status">

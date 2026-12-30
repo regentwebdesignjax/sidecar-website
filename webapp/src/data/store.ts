@@ -98,6 +98,9 @@ class BudgetStore {
    */
   private leaving: string | null = null;
   private joining: string | null = null;
+  /** The last look chosen, and the saves still on their way, sent in order. */
+  private look: { theme: Profile["theme"] } | null = null;
+  private lookSaves: Promise<unknown> = Promise.resolve();
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -130,6 +133,7 @@ class BudgetStore {
     this.userId = null;
     this.leaving = null;
     this.joining = null;
+    this.look = null;
     clearTimeout(this.retry);
     clearTimeout(this.coalesce);
     clearInterval(this.fallback);
@@ -166,12 +170,14 @@ class BudgetStore {
       if (stale()) return;
       if (error || !data.session) throw error ?? new Error("Couldn't reach your account.");
 
-      const [budgetId, profile, memberships] = await Promise.all([
+      const [budgetId, saved, memberships] = await Promise.all([
         repo.currentBudgetId(),
         repo.profile(userId),
         repo.memberships(),
       ]);
       if (stale()) return;
+      // A look chosen while this was loading wins over the one it read.
+      const withLook = () => saved && { ...saved, theme: this.look?.theme ?? saved.theme };
 
       const previous = this.state.budget;
       if (previous && !memberships.some((m) => m.id === previous.id)) {
@@ -189,7 +195,7 @@ class BudgetStore {
         if (memberships.length > 0) throw new Error("Couldn't load your budget.");
         this.failures = 0;
         this.watchBudget(null);
-        this.set({ status: "empty", profile, memberships, budget: null });
+        this.set({ status: "empty", profile: withLook(), memberships, budget: null });
         return;
       }
 
@@ -211,7 +217,7 @@ class BudgetStore {
       // Applied together, so the screen never mixes two loads' numbers.
       this.set({
         status: "ready",
-        profile,
+        profile: withLook(),
         memberships,
         budget: {
           id: budgetId,
@@ -258,6 +264,34 @@ class BudgetStore {
     this.set({ status: "loading" });
     void this.load();
   };
+
+  /** Shows at once. If it can't be saved it goes back, and this throws. */
+  async setTheme(theme: Profile["theme"]) {
+    const { profile } = this.state;
+    if (!profile || theme === profile.theme) return;
+    const before = profile.theme;
+    const look = { theme };
+    this.look = look;
+    this.set({ profile: { ...profile, theme } });
+
+    const save = this.lookSaves.then(() => repo.setTheme(profile.id, theme));
+    this.lookSaves = save.catch(() => {});
+    try {
+      await save;
+    } catch (error) {
+      const now = this.state.profile;
+      if (this.look === look && now?.id === profile.id) {
+        this.set({ profile: { ...now, theme: before } });
+      }
+      throw error;
+    } finally {
+      if (this.look === look) {
+        this.look = null;
+        // Replaces any load that read the account before this was saved.
+        void this.load();
+      }
+    }
+  }
 
   async switchBudget(id: string) {
     await repo.setActiveBudget(id);

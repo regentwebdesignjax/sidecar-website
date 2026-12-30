@@ -422,6 +422,7 @@ input.code::placeholder { font-weight: 400; }
 .panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .panel h2 { overflow-wrap: anywhere; }
 .panel h3 { margin: 24px 0 6px; }
+.panel .look-note { margin-top: 8px; }
 .panel .actions { margin-top: 18px; }
 .panel form > .actions .primary { flex: 1; }
 .scrim { display: none; }
