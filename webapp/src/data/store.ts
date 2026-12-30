@@ -2,6 +2,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { type Cycle, cycles } from "../domain/cycle";
 import { budgetZone } from "../domain/dates";
 import type {
+  Cents,
   Envelope,
   EnvelopeGroup,
   Membership,
@@ -93,11 +94,12 @@ class BudgetStore {
   private budgetChannel: { id: string; channel: RealtimeChannel } | null = null;
   private memberChannel: RealtimeChannel | null = null;
   /**
-   * Budgets this person has just chosen to leave or join. Kept until a load
-   * shows the change, which may not be the load that followed the choice.
+   * Budgets this person has just chosen to leave, or to join or make. Kept
+   * until a load shows the change, which may not be the one that followed the
+   * choice.
    */
   private leaving: string | null = null;
-  private joining: string | null = null;
+  private arriving: { id: string; say: (name: string) => string } | null = null;
   /** The last look chosen, and the saves still on their way, sent in order. */
   private look: { theme: Profile["theme"] } | null = null;
   private lookSaves: Promise<unknown> = Promise.resolve();
@@ -132,7 +134,7 @@ class BudgetStore {
     this.failures = 0;
     this.userId = null;
     this.leaving = null;
-    this.joining = null;
+    this.arriving = null;
     this.look = null;
     clearTimeout(this.retry);
     clearTimeout(this.coalesce);
@@ -235,9 +237,10 @@ class BudgetStore {
           scheduled,
         },
       });
-      if (this.joining === budgetId) {
-        this.joining = null;
-        this.set({ notice: `You joined ${membership.name}.` });
+      if (this.arriving?.id === budgetId) {
+        const notice = this.arriving.say(membership.name);
+        this.arriving = null;
+        this.set({ notice });
       }
     } catch {
       if (!stale()) this.loadFailed();
@@ -300,7 +303,40 @@ class BudgetStore {
 
   /** Said as a notice because every panel closes when the budget changes. */
   async joinBudget(code: string) {
-    this.joining = await repo.redeemInvite(code);
+    const id = await repo.redeemInvite(code);
+    this.arriving = { id, say: (name) => `You joined ${name}.` };
+    await this.load();
+  }
+
+  /** Safe to repeat: a budget made meanwhile, here or on a phone, is shown as it is. */
+  async startFirstBudget(balance: Cents) {
+    if ((await repo.memberships()).length === 0) {
+      const id = await repo.startFirstBudget(balance);
+      this.arriving = {
+        id,
+        say: () =>
+          balance > 0
+            ? "Your budget is ready. Your money is in Unallocated: use Fund envelopes to share it out."
+            : "Your budget is ready. Add your first paycheck, then share it out between your envelopes.",
+      };
+    }
+    await this.load();
+  }
+
+  async createBudget(name: string, balance: Cents) {
+    const before = new Set(this.state.memberships.map((m) => m.id));
+    let id: string;
+    try {
+      id = await repo.createBudget(name, balance);
+    } catch (error) {
+      // No answer. It may have been made all the same, and trying again would
+      // make a second one.
+      if (!repo.isDropped(error)) throw error;
+      const made = (await repo.memberships()).find((m) => !before.has(m.id) && m.name === name);
+      if (!made) throw error;
+      id = made.id;
+    }
+    this.arriving = { id, say: () => `${name} is ready.` };
     await this.load();
   }
 

@@ -1,16 +1,16 @@
 # Sidecar web app
 
-The browser version of Sidecar: sign in with an existing account and manage the
-same budget as the iPhone app. It is a static site that talks straight to the
+The browser version of Sidecar: sign up or sign in, and manage the same budget
+as the iPhone app. It is a static site that talks straight to the
 app's Supabase project. There is no server of its own, and the database's own
 rules decide who can see and change what.
 
-Covered so far: sign-in, Home, adding, editing and splitting transactions, moving
+Covered so far: sign-up, sign-in, starting a budget, Home, adding, editing and splitting transactions, moving
 funds, funding several envelopes at once, Activity, upcoming paychecks and bills,
 paycheck splits, reports, CSV export and live updates. Creating, editing,
 ordering and deleting envelopes and groups is here too, and so is sharing:
 inviting people, changing their access, joining with a code and leaving.
-Creating accounts and budgets is still only in the iPhone app.
+Deleting a budget or an account is still only in the iPhone app.
 
 ## Running it
 

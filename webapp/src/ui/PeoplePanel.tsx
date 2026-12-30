@@ -347,8 +347,8 @@ function InviteForm() {
       )}
       <p className="hint after">
         They get a code by email, good for 30 days. They enter it under Join a budget, in
-        Settings here or on the iPhone. Someone new needs to create their account in the iPhone app
-        first.
+        Settings here or on the iPhone. Someone new can create their account in either
+        place first.
       </p>
     </form>
   );

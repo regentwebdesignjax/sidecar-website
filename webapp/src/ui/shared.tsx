@@ -25,6 +25,8 @@ export type PanelRoute =
   | { kind: "schedule"; scheduledId?: string }
   | { kind: "people" }
   | { kind: "join" }
+  | { kind: "new-budget" }
+  | { kind: "edit-budget" }
   | { kind: "account" };
 
 export interface Shell {

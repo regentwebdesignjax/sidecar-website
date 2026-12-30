@@ -399,6 +399,8 @@ main .page-head button { white-space: nowrap; }
 .person-options .actions { margin-top: 12px; }
 .invite-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 4px 12px; border-radius: 12px; background: var(--chip); font-size: 14px; }
 .invite-code b { display: inline; margin-left: 4px; letter-spacing: 0.12em; user-select: all; }
+.presets { display: flex; justify-content: center; gap: 8px; margin-bottom: 18px; }
+.presets .pill { flex: 1; justify-content: center; max-width: 110px; }
 .invite-role { margin-bottom: 14px; }
 .hint.after, .hint.neg[role="status"] { margin: 14px 0 0; }
 .panel .leave { margin-top: 22px; }

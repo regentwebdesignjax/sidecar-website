@@ -13,6 +13,7 @@ import { transactionsCsv } from "../domain/csv";
 import { dayOf } from "../domain/dates";
 import type { RangeId } from "../domain/report";
 import { Activity } from "./Activity";
+import { EditBudgetPanel, FirstBudgetForm, NewBudgetPanel } from "./BudgetForms";
 import { EditEnvelope, EnvelopeForm } from "./EnvelopeForm";
 import { EditEntry, EntryForm } from "./EntryForm";
 import { EnvelopePanel, MovePanel } from "./EnvelopePanels";
@@ -88,18 +89,20 @@ function SignedIn({ userId }: { userId: string }) {
   if (state.status === "empty") {
     return (
       <AuthFrame>
-        <h1>There's no budget on this account</h1>
+        <h1>What's in your account today?</h1>
         <p className="muted">
-          You're signed in{state.profile?.email ? ` as ${state.profile.email}` : ""}. If you
-          already use Sidecar, you probably signed up another way: sign out, then use the same
-          option as your iPhone app.
+          This is the money Sidecar will help you divide. You can change it any time.
         </p>
-        <p className="muted">New here? Set up your budget in the iPhone app first.</p>
-        <button className="wide" onClick={signOut}>
-          Sign out and try another way
-        </button>
+        <FirstBudgetForm />
         <p className="or">or join someone's budget</p>
         <JoinForm />
+        <p className="muted small">
+          You're signed in{state.profile?.email ? ` as ${state.profile.email}` : ""}. Already have
+          a budget in Sidecar? You probably signed up another way, so sign out and use that one.
+        </p>
+        <button className="link" onClick={signOut}>
+          Sign out
+        </button>
       </AuthFrame>
     );
   }
@@ -363,6 +366,8 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
           ))}
         {panel?.kind === "people" && <PeoplePanel userId={profile?.id ?? null} />}
         {panel?.kind === "join" && <JoinPanel />}
+        {panel?.kind === "new-budget" && <NewBudgetPanel />}
+        {panel?.kind === "edit-budget" && <EditBudgetPanel />}
         {panel?.kind === "account" && (
           <Panel title="Settings">
             <p>
@@ -394,7 +399,13 @@ function Main({ state, budget }: { state: State; budget: Budget }) {
               {liveText}
             </p>
             <div className="actions">
+              {budget.canEdit && (
+                <button onClick={() => show({ kind: "edit-budget" })}>
+                  Name and starting balance
+                </button>
+              )}
               <button onClick={() => show({ kind: "people" })}>People and sharing</button>
+              <button onClick={() => show({ kind: "new-budget" })}>Create a budget</button>
               <button onClick={() => show({ kind: "join" })}>Join a budget</button>
             </div>
             <h3>Export</h3>
