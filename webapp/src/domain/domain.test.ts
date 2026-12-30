@@ -76,6 +76,14 @@ describe("money", () => {
     expect(editAmount("12.34", "12.345")).toBe("12.34");
     expect(editAmount("12.3", "12.3.")).toBe("12.3");
     expect(editAmount("12.3", "12.34")).toBe("12.34");
+    // The same with the cursor in the middle of the number.
+    expect(editAmount("1.23", "1.423")).toBe("1.23");
+    expect(editAmount("1.23", "14.23")).toBe("14.23");
+    expect(editAmount("1.23", "1..23")).toBe("1.23");
+    expect(editAmount("1234", "1.234")).toBe("1234");
+    expect(editAmount("1234", "12.34")).toBe("12.34");
+    expect(editAmount("12345678", "912345678")).toBe("12345678");
+    expect(editAmount("", "$1,234.56")).toBe("1234.56");
   });
 
   it("holds exact cents", () => {
