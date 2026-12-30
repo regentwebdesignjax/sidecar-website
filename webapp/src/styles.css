@@ -167,8 +167,8 @@ select { text-overflow: ellipsis; }
 
 /* Shell: one sheet of paper in a green frame */
 .logo { height: 30px; width: auto; }
-.shell { display: grid; grid-template-columns: 228px minmax(0, 1fr); min-height: 100vh; background: var(--frame); }
-.shell.with-panel { grid-template-columns: 228px minmax(0, 1fr) 422px; }
+.shell { display: grid; grid-template-columns: 246px minmax(0, 1fr); min-height: 100vh; background: var(--frame); }
+.shell.with-panel { grid-template-columns: 246px minmax(0, 1fr) 422px; }
 .shell > main { margin: 12px 12px 12px 0; padding: 34px 40px 60px; border-radius: 26px; background: var(--paper); box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.5); container-type: inline-size; min-width: 0; }
 .shell > main > * { max-width: 1240px; margin-inline: auto; }
 .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 32px 16px 22px; display: flex; flex-direction: column; gap: 20px; }
@@ -502,7 +502,7 @@ meter::-moz-meter-bar { background: var(--teal); }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
 @media (max-width: 1240px) {
-  .shell.with-panel { grid-template-columns: 228px minmax(0, 1fr); }
+  .shell.with-panel { grid-template-columns: 246px minmax(0, 1fr); }
   .scrim { display: block; position: fixed; inset: 0; background: rgb(4 32 30 / 0.42); z-index: 9; }
   .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(430px, 100vw); height: auto; margin: 0; border-radius: 26px 0 0 26px; z-index: 10; }
 }
