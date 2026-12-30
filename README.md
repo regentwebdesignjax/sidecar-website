@@ -151,8 +151,12 @@ at the end (`components/site/footer.tsx`). The styles are plain CSS in
 (`webapp/src/styles.css`). Below 700px layouts stack; 1000px and up is the full
 desktop layout.
 
-The couple behind the green are `public/photos/couple-*-green.webp`: the photos
-in `public/images/`, turned to greyscale and toned from `#013231` to `#1E6A66`.
+The couple behind the green are `public/photos/couple-*-green-*.webp` (and
+`webapp/public/couple-green-*.webp`). They start from the 1920x1080 PNGs in
+`Brand & Marketing/Website Images/` on the external drive, not the smaller copies
+in `public/images/`: enlarged to twice the size with an ESRGAN upscaler, turned to
+greyscale, toned from `#013231` to `#1E6A66`, then saved at three widths so Retina
+screens get a sharp one.
 That top green is what keeps cream text over them at 4.5:1 or better, so keep it
 if they are remade.
 
