@@ -181,8 +181,8 @@ html:not([data-ground="dark"]) .site-header:not(.is-open) [data-nav-logo="light"
 .two-phones .phone { --w: clamp(8.6rem, 39vw, 11.5rem); }
 .two-phones figure:last-child { margin-top: 1.9rem; }
 .two-phones figcaption { margin-bottom: 0.6rem; text-align: center; font-size: 0.94rem; font-weight: 600; color: var(--color-dim); }
-.two-new { position: absolute; left: 3.6%; width: 92.8%; top: 19.6%; height: 8.2%; border-radius: 0.6rem; box-shadow: 0 0 0 2px #035352, 0 0 0 6px rgb(3 83 82 / 0.18); }
-.two-new span { position: absolute; right: 4%; top: 0; transform: translateY(-60%); padding: 2px 8px; border-radius: 99px; background: #035352; color: #fffcf2; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+.two-new { position: absolute; left: 3.6%; width: 92.8%; top: 34.4%; height: 6.2%; border-radius: 0.6rem; box-shadow: 0 0 0 2px #035352, 0 0 0 6px rgb(3 83 82 / 0.18); }
+.two-new span { position: absolute; right: 4%; top: 0; transform: translateY(-88%); padding: 2px 8px; border-radius: 99px; background: #035352; color: #fffcf2; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
 
 /* Home: privacy ----------------------------------------------------------- */
 .privacy { display: grid; gap: 1.9rem; padding-bottom: 4rem; }

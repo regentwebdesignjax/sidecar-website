@@ -46,7 +46,7 @@ export function Hero() {
           eager
           className="hero-phone"
           src="/device/home.webp"
-          alt="Sidecar's home screen: total on hand, envelopes, and what is coming up"
+          alt="Sidecar's home screen: total on hand, what is unallocated, and the envelopes"
         />
       </div>
       <EnvelopeMouth />
