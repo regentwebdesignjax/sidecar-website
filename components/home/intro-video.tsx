@@ -23,7 +23,7 @@ export function IntroVideo() {
   return (
     <section className="wrap intro" aria-labelledby="intro-title">
       <h2 id="intro-title" className="display h-section">
-        See how it works in a minute.
+        See how it works
       </h2>
       <div className="intro-frame">
         <video
