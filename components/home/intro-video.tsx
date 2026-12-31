@@ -4,9 +4,9 @@ import { useRef, useState } from "react";
 
 /**
  * The one-minute introduction. Nothing but the poster loads until someone
- * presses play, and it plays with sound because they asked for it. The film
- * has no speech: everything it says is on screen, and repeated below for
- * people who can't see it.
+ * presses play, and it plays with sound because they asked for it. The
+ * voiceover has captions, and what the film shows is described below for people
+ * who can't see it.
  */
 export function IntroVideo() {
   const video = useRef<HTMLVideoElement>(null);
@@ -39,6 +39,7 @@ export function IntroVideo() {
           aria-describedby="intro-text"
         >
           <source src="/video/sidecar-intro.mp4" type="video/mp4" />
+          <track kind="captions" src="/video/sidecar-intro.vtt" srcLang="en" label="English" />
         </video>
         {!started && (
           <button type="button" className="intro-play" onClick={play} aria-label="Play the one-minute video, with sound">
