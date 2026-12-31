@@ -2,6 +2,7 @@
 import Link from "next/link";
 
 import { Hero } from "@/components/home/hero";
+import { IntroVideo } from "@/components/home/intro-video";
 import { Payday } from "@/components/home/payday";
 import { Screens } from "@/components/home/screens";
 import { Reveal } from "@/components/motion/reveal";
@@ -33,6 +34,8 @@ export default function HomePage() {
   return (
     <>
       <Hero />
+
+      <IntroVideo />
 
       <section className="wrap problem">
         <Reveal>
