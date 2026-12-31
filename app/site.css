@@ -122,6 +122,7 @@ html:not([data-ground="dark"]) .site-header:not(.is-open) [data-nav-logo="light"
 
 /* Home: the one-minute video ---------------------------------------------- */
 .intro { padding-block: 3.25rem 1.25rem; }
+.intro .h-section { text-align: center; }
 .intro-frame { position: relative; margin-top: 2rem; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 1.25rem; background: #035352; box-shadow: 0 0 0 1px rgb(3 83 82 / 0.1), 0 40px 60px -36px rgb(10 37 35 / 0.6); }
 .intro-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .intro-play { position: absolute; inset: 0; display: grid; place-items: center; cursor: pointer; border-radius: inherit; }
