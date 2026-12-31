@@ -94,7 +94,7 @@ export default function HomePage() {
               <figcaption>Yours</figcaption>
               <Phone
                 src="/device/activity.webp"
-                alt="The Activity screen on one phone, with a Shell purchase logged just now"
+                alt="The Activity screen on one phone, with a Whole Foods purchase logged just now"
               />
             </figure>
             <figure>

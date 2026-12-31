@@ -66,17 +66,17 @@ export default function FeaturesPage() {
               <Pocket id="f-rent" icon="rent" name="Rent" left={1450} of={1450} />
             </div>
           </article>
-          <ScreenCard id="split-income" from={0.505} />
-          <ScreenCard id="schedule" from={0.505} />
+          <ScreenCard id="split-income" from={0.485} />
+          <ScreenCard id="schedule" from={0.11} />
         </div>
       </section>
 
       <section className="wrap py-10 sm:py-16">
         <h2 className="display h-section">When you spend</h2>
         <div className="mt-8 grid gap-5 lg:grid-cols-3">
-          <ScreenCard id="split-expense" from={0.278} />
-          <ScreenCard id="activity" from={0.128} />
-          <ScreenCard id="reports" from={0.128} />
+          <ScreenCard id="split-expense" from={0.775} />
+          <ScreenCard id="activity" from={0.11} />
+          <ScreenCard id="reports" from={0.29} />
         </div>
       </section>
 

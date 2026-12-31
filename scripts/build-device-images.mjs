@@ -1,8 +1,10 @@
 /**
- * Builds the app screenshots the site serves, from the raw device captures in
- * ../Screenshots/RAW.
+ * Builds the app screenshots the site serves, from the raw simulator captures in
+ * the sidecar-ios repo (artwork/screenshots/raw-1.2).
  *
- *   node scripts/build-device-images.mjs
+ *   node scripts/build-device-images.mjs [folder of raw captures]
+ *
+ * With no folder it looks in a sidecar-ios checkout beside this repo.
  *
  * The RAW files are clean full-bleed 1320x2868 captures — no marketing caption,
  * no device bezel, square corners. That matters for two reasons:
@@ -17,29 +19,30 @@
  * it, and a different ratio would make the corners elliptical.
  */
 import sharp from "sharp";
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { access, mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 
-import { findAssetsDir } from "./assets-dir.mjs";
-
-const SRC = path.join(findAssetsDir("Screenshots"), "Screenshots", "RAW");
+const SRC = path.resolve(
+  process.argv[2] ??
+    path.join(import.meta.dirname, "..", "..", "sidecar-ios", "artwork", "screenshots", "raw-1.2"),
+);
 const OUT = path.join(import.meta.dirname, "..", "public", "device");
 
 /** Half of 1320x2868 — an exact 2:1 downscale, so no resampling softness. */
 const WIDTH = 660;
 
 const FILES = {
-  "raw-home.png": "home",
-  "raw-envelopes.png": "envelopes",
-  "raw-activity.png": "activity",
-  "raw-reports.png": "reports",
-  "raw-schedule.png": "schedule",
-  "raw-split.png": "split-income",
-  "raw-splitexpense.png": "split-expense",
-  "raw-splitledger.png": "split-ledger",
-  "raw-add.png": "add",
-  "raw-detail.png": "detail",
+  "home.png": "home",
+  "envelope.png": "envelopes",
+  "activity.png": "activity",
+  "reports.png": "reports",
+  "upcoming.png": "schedule",
+  "paycheck.png": "split-income",
+  "split.png": "split-expense",
 };
+
+// Check the captures are all there before clearing the old images.
+await Promise.all(Object.keys(FILES).map((file) => access(path.join(SRC, file))));
 
 await mkdir(OUT, { recursive: true });
 

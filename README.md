@@ -177,16 +177,16 @@ drive. If it cannot find the artwork it says so and tells you how to point at
 it, rather than failing obscurely:
 
 ```bash
-SIDECAR_ASSETS="/path/to/Sidecar Website" node scripts/build-device-images.mjs
+SIDECAR_ASSETS="/path/to/Sidecar Website" node scripts/optimize-assets.mjs
 ```
 
-Two scripts turn that artwork into what `public/` serves. Both read from the
+These scripts turn artwork into what `public/` serves. They read from the
 source and write into `public/`, so they are safe to re-run — re-run them only
 if the source artwork changes:
 
 ```bash
 node scripts/optimize-assets.mjs       # WebP conversion, resizing, PWA icons
-node scripts/build-device-images.mjs   # app screenshots, from ../Screenshots/RAW
+node scripts/build-device-images.mjs   # app screenshots, from sidecar-ios
 node scripts/build-favicon.mjs         # favicon.ico + favicon PNGs
 ```
 
@@ -199,8 +199,9 @@ browser tab instead. `next build` picks up `app/favicon.ico` automatically by
 file convention; sharp can't write `.ico` directly, so the script packs
 PNG-compressed frames into one by hand, which every modern browser accepts.
 
-The app screenshots come from `../Screenshots/RAW` — clean full-bleed 1320x2868
-device captures with square corners. The corner radius is applied in CSS by the
+The app screenshots come from `artwork/screenshots/raw-1.2` in the `sidecar-ios`
+repo (pass another folder as the script's argument) — clean full-bleed 1320x2868
+simulator captures with square corners. The corner radius is applied in CSS by the
 `.screen-radius` utility rather than baked into the image, which keeps it a true
 circular arc at every rendered size:
 

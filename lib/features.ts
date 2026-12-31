@@ -98,11 +98,11 @@ export const features: Feature[] = [
 
 /** The seven App Store screens, in the order a budget gets used. */
 export const screenshots = [
-  { id: "home", src: "/device/home.webp", label: "Home", caption: "Every dollar gets a job.", alt: "The Home screen: total on hand, envelopes, and what is coming up" },
-  { id: "envelopes", src: "/device/envelopes.webp", label: "Envelopes", caption: "See what's left before you spend.", alt: "The Envelopes screen, each one showing what is left in it" },
+  { id: "home", src: "/device/home.webp", label: "Home", caption: "Every dollar gets a job.", alt: "The Home screen: total on hand, what is unallocated, and the envelopes" },
+  { id: "envelopes", src: "/device/envelopes.webp", label: "Envelope", caption: "See what's left before you spend.", alt: "The Groceries envelope, showing what is left in it and what it was spent on" },
   { id: "split-income", src: "/device/split-income.webp", label: "Paycheck", caption: "Divide your pay automatically.", alt: "A paycheck divided across envelopes: fixed amounts first, then percentages" },
-  { id: "schedule", src: "/device/schedule.webp", label: "Scheduled", caption: "Bills and paychecks post themselves.", alt: "Scheduled bills and paychecks for the next 30 days" },
-  { id: "split-expense", src: "/device/split-expense.webp", label: "Add", caption: "Split one grocery run across several envelopes.", alt: "A Costco run split between Groceries and Kids" },
+  { id: "schedule", src: "/device/schedule.webp", label: "Upcoming", caption: "Bills and paychecks post themselves.", alt: "The Upcoming screen: a 30-day balance chart above the scheduled bills and paychecks" },
+  { id: "split-expense", src: "/device/split-expense.webp", label: "Split", caption: "Split one grocery run across several envelopes.", alt: "A Costco purchase split between Groceries and Kids" },
   { id: "activity", src: "/device/activity.webp", label: "Activity", caption: "And see exactly where it landed.", alt: "The Activity screen, every entry with a running balance" },
-  { id: "reports", src: "/device/reports.webp", label: "Reports", caption: "Watch where it actually goes.", alt: "The Reports screen, spending by envelope" },
+  { id: "reports", src: "/device/reports.webp", label: "Reports", caption: "Watch where it actually goes.", alt: "The Reports screen: spending this pay period, by day and by envelope" },
 ] as const;
