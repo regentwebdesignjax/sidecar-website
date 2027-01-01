@@ -64,8 +64,8 @@ export function Reports({
           <input
             id="search"
             type="search"
-            placeholder="Search the last 2 years"
-            aria-label="Search the last 2 years by merchant, note, envelope or amount"
+            placeholder="Search expenses by merchant or amount"
+            aria-label="Search expenses by merchant, note, envelope or amount, over the last 2 years"
             value={query}
             onChange={(e) => {
               if (e.target.value.trim() === "") setSearchRange("24m");
