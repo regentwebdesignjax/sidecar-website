@@ -64,7 +64,7 @@ export function Reports({
           <input
             id="search"
             type="search"
-            placeholder="Search expenses by merchant or amount"
+            placeholder="Search expenses by name or amount"
             aria-label="Search expenses by merchant, note, envelope or amount, over the last 2 years"
             value={query}
             onChange={(e) => {
