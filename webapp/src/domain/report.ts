@@ -8,9 +8,12 @@ import { type Cents, type Envelope, type Transaction, remaining } from "./types"
  * money in and the envelope list all cover one window. They add up, except
  * that a bar with more refunded than spent shows zero, not less.
  */
-export type RangeId = "period" | "today" | "week" | "month" | "3m" | "year";
+export type CurrentRange = "period" | "today" | "week" | "month" | "3m" | "year";
+/** Reaching further back. Web only for now: the iPhone app has just the ranges above. */
+export type LookBack = "12m" | "24m" | `month:${string}` | `year:${string}`;
+export type RangeId = CurrentRange | LookBack;
 
-export const RANGES: { id: RangeId; label: string }[] = [
+export const RANGES: { id: CurrentRange; label: string }[] = [
   { id: "period", label: "Pay period" },
   { id: "today", label: "Today" },
   { id: "week", label: "Week" },
@@ -18,6 +21,29 @@ export const RANGES: { id: RangeId; label: string }[] = [
   { id: "3m", label: "3 months" },
   { id: "year", label: "Year" },
 ];
+
+export const isLookBack = (range: RangeId): range is LookBack =>
+  !RANGES.some(({ id }) => id === range);
+
+/** How far back reports go, in months before this one. */
+const REACH = 24;
+
+/** The past months and years with anything in them to report on, newest first. */
+export function lookBacks(transactions: Transaction[], zone: string, now: number) {
+  const today = dayOf(now, zone);
+  const first = firstDay(transactions, zone) ?? today;
+  const months: { id: LookBack; label: string }[] = [];
+  for (let back = 1; back <= REACH; back++) {
+    const month = monthStart(today, -back);
+    if (monthStart(month, 1) <= first) break;
+    months.push({ id: `month:${month.slice(0, 7)}`, label: monthYear(month) });
+  }
+  const thisYear = Number(today.slice(0, 4));
+  const years: { id: LookBack; label: string }[] = [thisYear - 1, thisYear - 2]
+    .filter((year) => `${year}-12-31` >= first)
+    .map((year) => ({ id: `year:${year}`, label: String(year) }));
+  return { months, years };
+}
 
 export interface Bucket {
   /** Under the bar. */
@@ -42,6 +68,11 @@ export interface Report {
   delta: number | null;
   /** Spending by envelope, largest first. */
   breakdown: { envelopeId: string | null; spent: Cents }[];
+  /** The window itself, in milliseconds: from `start` up to but not including `end`. */
+  start: number;
+  end: number;
+  /** The budget's first day, when a look back starts before it. */
+  recordsStart: Day | null;
 }
 
 const isIncome = (t: Transaction) => t.amount > 0 && t.envelopeId === null;
@@ -65,26 +96,38 @@ function monthStart(day: Day, months: number): Day {
     .slice(0, 10);
 }
 
+const monthYear = (day: Day) => format(day, { month: "long", year: "numeric" });
+
+/** The day of the earliest entry. */
+function firstDay(transactions: Transaction[], zone: string): Day | null {
+  if (transactions.length === 0) return null;
+  return dayOf(transactions.reduce((least, t) => Math.min(least, t.at), Infinity), zone);
+}
+
 const hourLabel = (hour: number) => `${hour % 12 || 12}${hour < 12 ? "a" : "p"}`;
 const hourTitle = (hour: number) => `${hour % 12 || 12} ${hour % 24 < 12 ? "AM" : "PM"}`;
 
+/** `counted` narrows what is added up, for a search. Pay periods still come from every transaction. */
 export function report(
   requested: RangeId,
   transactions: Transaction[],
   zone: string,
   now: number,
+  counted: Transaction[] = transactions,
 ): Report {
   const today = dayOf(now, zone);
   const tomorrow = addDays(today, 1);
   const midnight = (day: Day) => instantOn(day, 0, zone);
   // Through the end of today, so an entry dated later today still counts.
-  const end = midnight(tomorrow);
+  const tonight = midnight(tomorrow);
+  /** The day after the window's last. A past month or year has an earlier one. */
+  let stop = tomorrow;
 
   // By day: two paychecks on one day are one payday, and it starts at midnight.
   const paydays = [
     ...new Set(
       transactions
-        .filter((t) => t.allocations.length > 0 && t.at < end)
+        .filter((t) => t.allocations.length > 0 && t.at < tonight)
         .map((t) => dayOf(t.at, zone)),
     ),
   ].sort((a, b) => b.localeCompare(a));
@@ -98,7 +141,7 @@ export function report(
 
   const days = (step: number, label: (day: Day) => string) => {
     const list: typeof starts = [];
-    for (let day = from; day < tomorrow; day = addDays(day, step)) {
+    for (let day = from; day < stop; day = addDays(day, step)) {
       const last = addDays(day, step - 1);
       list.push({
         at: midnight(day),
@@ -112,11 +155,20 @@ export function report(
     return list;
   };
   const through = (first: Day, last: Day) => {
-    const until = last > today ? today : last;
+    const until = last < stop ? last : addDays(stop, -1);
     return until === first
       ? shortDay(first, today)
       : `${shortDay(first, today)} to ${shortDay(until, today)}`;
   };
+  /** One bar a month from the start of the window. */
+  const monthly = (label: (day: Day, index: number) => string, name: (day: Day) => string) => {
+    const list: typeof starts = [];
+    for (let day = from; day < stop; day = monthStart(day, 1)) {
+      list.push({ at: midnight(day), label: label(day, list.length), title: name(day) });
+    }
+    return list;
+  };
+  const monthName = (day: Day) => format(day, { month: "short" });
   const monthDay = (day: Day) => format(day, { month: "short", day: "numeric" });
 
   switch (range) {
@@ -182,20 +234,49 @@ export function report(
       previous = monthStart(from, -12);
       title = "This year";
       comparison = "vs last year";
-      starts = Array.from({ length: Number(today.slice(5, 7)) }, (_, month) => {
-        const first = monthStart(from, month);
-        return {
-          at: midnight(first),
-          label: format(first, { month: "short" }),
-          title: format(first, { month: "long" }),
-        };
-      });
+      starts = monthly(monthName, (day) => format(day, { month: "long" }));
       break;
+    case "12m":
+      from = monthStart(today, -11);
+      previous = monthStart(today, -23);
+      title = "Last 12 months";
+      comparison = "vs the 12 before";
+      starts = monthly(monthName, monthYear);
+      break;
+    case "24m":
+      from = monthStart(today, -REACH);
+      // Nothing to compare with: this is as far back as reports go.
+      previous = null;
+      title = "Last 2 years";
+      comparison = "";
+      // Too many bars to name each one.
+      starts = monthly((day, index) => (index % 4 === 0 ? monthName(day) : ""), monthYear);
+      break;
+    default: {
+      const [kind, value] = range.split(":") as ["month" | "year", string];
+      if (kind === "month") {
+        from = `${value}-01`;
+        stop = monthStart(from, 1);
+        previous = monthStart(from, -1);
+        title = monthYear(from);
+        comparison = `vs ${monthYear(previous)}`;
+        starts = days(7, monthDay);
+      } else {
+        from = `${value}-01-01`;
+        stop = monthStart(from, 12);
+        previous = monthStart(from, -12);
+        title = value;
+        comparison = `vs ${Number(value) - 1}`;
+        starts = monthly(monthName, monthYear);
+      }
+    }
   }
 
   const start = midnight(from);
+  const end = midnight(stop);
+  const first = firstDay(transactions, zone);
   const between = (lower: number, upper: number) =>
-    transactions.filter((t) => t.at >= lower && t.at < upper);
+    counted.filter((t) => t.at >= lower && t.at < upper);
   const window = between(start, end);
 
   const buckets = starts.map(({ at, label, title }, index) => {
@@ -214,7 +295,10 @@ export function report(
   // Like for like: the first nine days of October against the first nine of
   // September, not against all of September.
   let delta: number | null = null;
-  if (previous !== null) {
+  // A look back only compares when the budget was there for the whole window
+  // before, or a budget's first months would read as a jump in spending.
+  const comparable = !isLookBack(range) || (first !== null && previous !== null && first <= previous);
+  if (previous !== null && comparable) {
     const lower = midnight(previous);
     const before = netSpending(between(lower, Math.min(lower + (now - start), start)));
     if (before > 0) delta = Math.round(((spent - before) / before) * 100);
@@ -236,6 +320,9 @@ export function report(
     income,
     net: income - spent,
     delta,
+    start,
+    end,
+    recordsStart: isLookBack(range) && first !== null && first > from ? first : null,
     breakdown: [...byEnvelope]
       .map(([envelopeId, amount]) => ({ envelopeId, spent: amount }))
       .filter((e) => e.spent > 0)

@@ -7,7 +7,8 @@ rules decide who can see and change what.
 
 Covered so far: sign-up, sign-in, starting a budget, Home, adding, editing and splitting transactions, moving
 funds, funding several envelopes at once, Activity, upcoming paychecks and bills,
-paycheck splits, reports, CSV export and live updates. Creating, editing,
+paycheck splits, reports with search and a two-year look back (the iPhone app has
+neither in its reports), CSV export and live updates. Creating, editing,
 ordering and deleting envelopes and groups is here too, and so is sharing:
 inviting people, changing their access, joining with a code and leaving.
 Deleting a budget or an account is still only in the iPhone app.
