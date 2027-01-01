@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { transactionsCsv } from "./csv";
 import { cycles } from "./cycle";
-import { checkIn, report } from "./report";
+import { search } from "./ledger";
+import { checkIn, lookBacks, report } from "./report";
 import type { Envelope, Transaction } from "./types";
 
 const ZONE = "America/New_York";
@@ -136,6 +137,88 @@ describe("the calendar ranges", () => {
       { envelopeId: null, spent: 50_00 },
       { envelopeId: "food", spent: 20_00 },
     ]);
+  });
+});
+
+describe("looking back", () => {
+  const AT = Date.parse("2027-01-01T15:00:00Z");
+
+  it("reports a whole past month against the whole one before", () => {
+    const list = [
+      txn("2026-10-20", -1_00),
+      txn("2026-11-30", -20_00),
+      txn("2026-12-01T04:59:00Z", -20_00), // still November in New York
+      txn("2026-12-31", -50_00),
+      txn("2027-01-01T05:00:00Z", -999_00),
+    ];
+    const r = report("month:2026-12", list, ZONE, AT);
+    expect(r).toMatchObject({ title: "December 2026", spent: 50_00, delta: 25, recordsStart: null });
+    expect(r.comparison).toBe("vs November 2026");
+    expect(r.buckets.map((b) => b.title)).toEqual([
+      "Dec 1, 2026 to Dec 7, 2026",
+      "Dec 8, 2026 to Dec 14, 2026",
+      "Dec 15, 2026 to Dec 21, 2026",
+      "Dec 22, 2026 to Dec 28, 2026",
+      "Dec 29, 2026 to Dec 31, 2026",
+    ]);
+    expect(r.buckets.some((b) => b.current)).toBe(false);
+  });
+
+  it("reaches two full years back and no further", () => {
+    const list = [
+      txn("2024-12-31", -400_00),
+      txn("2025-01-01", -1_00),
+      txn("2026-06-15", -2_00),
+      txn("2027-01-01", -4_00),
+    ];
+    const r = report("24m", list, ZONE, AT);
+    expect(r).toMatchObject({ spent: 7_00, delta: null });
+    expect(r.buckets).toHaveLength(25);
+    expect(r.buckets[0]!.title).toBe("January 2025");
+    expect(report("12m", list, ZONE, AT)).toMatchObject({ spent: 6_00 });
+    const year = report("year:2025", list, ZONE, AT);
+    expect(year).toMatchObject({ title: "2025", spent: 1_00 });
+    expect(year.buckets).toHaveLength(12);
+
+    const { months, years } = lookBacks(list, ZONE, AT);
+    expect(months).toHaveLength(24);
+    expect(months.at(-1)).toEqual({ id: "month:2025-01", label: "January 2025" });
+    expect(years.map((y) => y.label)).toEqual(["2026", "2025"]);
+  });
+
+  it("offers only months with records, and doesn't compare with a part month", () => {
+    const list = [txn("2026-11-20", -10_00), txn("2026-12-05", -90_00)];
+    expect(lookBacks(list, ZONE, AT)).toEqual({
+      months: [
+        { id: "month:2026-12", label: "December 2026" },
+        { id: "month:2026-11", label: "November 2026" },
+      ],
+      years: [{ id: "year:2026", label: "2026" }],
+    });
+    expect(lookBacks([], ZONE, AT)).toEqual({ months: [], years: [] });
+    expect(report("month:2026-12", list, ZONE, AT).delta).toBeNull();
+    expect(report("12m", list, ZONE, AT).recordsStart).toBe("2026-11-20");
+  });
+
+  it("adds up only what a search matches, by part for a split", () => {
+    const envelopes = new Map(
+      ["Groceries", "Gas"].map((id) => [id, envelope(id, 0, 0)] as const),
+    );
+    const list = [
+      txn("2026-12-20", -30_00, { name: "Target", envelopeId: "Groceries", groupId: "g" }),
+      txn("2026-12-20", -70_00, { name: "Target", envelopeId: "Gas", groupId: "g" }),
+      pay("2026-12-19", 500_00, { Gas: 500_00 }),
+      txn("2026-12-18", -5_00, { name: "Shell", envelopeId: "Gas" }),
+    ];
+    const spentOn = (query: string) => {
+      const counted = search(query, list, envelopes).flatMap((e) => e.parts);
+      return report("period", list, ZONE, AT, counted);
+    };
+    // Still the pay period, though the paycheck itself doesn't match.
+    expect(spentOn("groceries")).toMatchObject({ range: "period", spent: 30_00 });
+    expect(spentOn("target").spent).toBe(100_00);
+    expect(spentOn("100").spent).toBe(100_00);
+    expect(search("gas", list, envelopes).map((e) => e.total)).toEqual([-70_00, -5_00]);
   });
 });
 

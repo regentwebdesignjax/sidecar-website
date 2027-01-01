@@ -88,6 +88,27 @@ export function matcher(
   };
 }
 
+/**
+ * What a search turns up for a report. A split counts only the parts that
+ * match, so "groceries" doesn't add up the rest of that receipt, unless it
+ * took the parts together to match.
+ */
+export function search(
+  query: string,
+  transactions: Transaction[],
+  envelopes: Map<string, Envelope>,
+): Entry[] {
+  const matches = matcher(query, envelopes);
+  return entriesFrom(transactions).flatMap((entry) => {
+    if (!matches(entry)) return [];
+    const parts = entry.parts.filter((part) =>
+      matches({ ...entry, total: part.amount, parts: [part] }),
+    );
+    if (parts.length === 0) return [entry];
+    return [{ ...entry, parts, total: parts.reduce((sum, part) => sum + part.amount, 0) }];
+  });
+}
+
 export interface LedgerFilter {
   direction: Direction;
   envelopeId: string | null;

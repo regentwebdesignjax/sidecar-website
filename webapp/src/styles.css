@@ -272,7 +272,8 @@ button.pocket:hover .slip { translate: 0 -7px; }
 
 /* Activity */
 .filters { display: grid; grid-template-columns: minmax(200px, 1fr) auto 200px; gap: 10px; }
-.filters > .search > input, .filters > select { height: 52px; border-radius: 17px; }
+.look-back { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 10px; max-width: 680px; margin-bottom: 10px; }
+:is(.filters, .look-back) > .search > input, :is(.filters, .look-back) > select { height: 52px; border-radius: 17px; }
 .segmented span { line-height: 26px; }
 .search { position: relative; }
 .search .icon { position: absolute; left: 16px; top: 17px; color: var(--faint); }
@@ -354,6 +355,7 @@ main .page-head button { white-space: nowrap; }
 .ranges { max-width: 680px; margin-bottom: 24px; }
 .report { display: grid; grid-template: "chart sums" auto "list list" auto / minmax(0, 1fr) 270px; gap: 20px; align-items: stretch; }
 .report > :last-child { grid-area: list; }
+.report.found { grid-template: "chart" auto "list" auto / minmax(0, 1fr); }
 .report-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 40px; }
 .report-head h2 { font-size: 14px; font-weight: 600; color: var(--dim); }
 .report-head .hero-total { font-size: 54px; }
@@ -562,6 +564,7 @@ meter::-moz-meter-bar { background: var(--teal); }
   .result-count:empty { display: none; }
   .result-count { min-height: 0; }
   .filters { margin-bottom: 18px; }
+  .look-back { grid-template-columns: minmax(0, 1fr); }
   .entry { grid-template-columns: 38px minmax(0, 1fr) auto; padding: 8px 14px; }
   .ledger > li + li::before { margin: 0 14px; }
   .entry-name { min-height: 32px; }

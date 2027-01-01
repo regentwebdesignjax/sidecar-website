@@ -1,28 +1,112 @@
 import { useMemo, useState } from "react";
+import { dayOf, shortDay } from "../domain/dates";
+import { type Entry, search } from "../domain/ledger";
 import { money, shortMoney } from "../domain/money";
-import { type Bucket, RANGES, type RangeId, checkIn, report } from "../domain/report";
+import {
+  type Bucket,
+  RANGES,
+  type RangeId,
+  type Report,
+  checkIn,
+  isLookBack,
+  lookBacks,
+  report,
+} from "../domain/report";
 import { Icon } from "./icons";
-import { Figure, Money, Page, useShell } from "./shared";
+import { Figure, Money, Page, describeEntry, useShell } from "./shared";
 
 export function Reports({
-  range,
+  range: chosen,
   onRange,
 }: {
   range: RangeId;
   onRange: (range: RangeId) => void;
 }) {
   const { budget } = useShell();
+  const [query, setQuery] = useState("");
+  /** A search starts over the whole two years, and leaves the report's own range alone. */
+  const [searchRange, setSearchRange] = useState<RangeId>("24m");
+  const searching = query.trim() !== "";
+  const past = useMemo(
+    () => lookBacks(budget.transactions, budget.zone, Date.now()),
+    [budget],
+  );
+
+  const wanted = searching ? searchRange : chosen;
+  // Switching budgets can leave a month chosen that this one doesn't have.
+  const range =
+    wanted.includes(":") && ![...past.months, ...past.years].some(({ id }) => id === wanted)
+      ? "12m"
+      : wanted;
+  const choose = searching ? setSearchRange : onRange;
+
+  const found = useMemo(
+    () => (searching ? search(query, budget.transactions, budget.envelopesById) : null),
+    [budget, query, searching],
+  );
   const r = useMemo(
-    () => report(range, budget.transactions, budget.zone, Date.now()),
-    [budget, range],
+    () =>
+      report(
+        range,
+        budget.transactions,
+        budget.zone,
+        Date.now(),
+        found?.flatMap((entry) => entry.parts),
+      ),
+    [budget, range, found],
   );
 
   return (
     <Page title="Reports" sub={r.title}>
+      <div className="look-back">
+        <label className="search">
+          <Icon name="search" size={18} />
+          <input
+            id="search"
+            type="search"
+            placeholder="Search expenses by name or amount"
+            aria-label="Search expenses by merchant, note, envelope or amount, over the last 2 years"
+            value={query}
+            onChange={(e) => {
+              if (e.target.value.trim() === "") setSearchRange("24m");
+              setQuery(e.target.value);
+            }}
+          />
+        </label>
+        <select
+          aria-label="Look back"
+          value={isLookBack(range) ? range : ""}
+          onChange={(e) => choose(e.target.value as RangeId)}
+        >
+          <option value="" disabled>
+            Look back
+          </option>
+          <option value="12m">Last 12 months</option>
+          <option value="24m">Last 2 years</option>
+          {past.years.length > 0 && (
+            <optgroup label="Years">
+              {past.years.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {past.months.length > 0 && (
+            <optgroup label="Months">
+              {past.months.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+      </div>
       <div className="ranges segmented" role="radiogroup" aria-label="Range">
         {RANGES.map(({ id, label }) => (
           <label key={id}>
-            <input type="radio" name="range" checked={range === id} onChange={() => onRange(id)} />
+            <input type="radio" name="range" checked={range === id} onChange={() => choose(id)} />
             <span>{label}</span>
           </label>
         ))}
@@ -33,11 +117,17 @@ export function Reports({
           this month until then.
         </p>
       )}
-      <div className="report">
+      {r.recordsStart && (
+        <p className="hint">
+          This budget's first entry is from{" "}
+          {shortDay(r.recordsStart, dayOf(Date.now(), budget.zone))}, so there is nothing before it.
+        </p>
+      )}
+      <div className={`report ${found ? "found" : ""}`}>
         <section className="box">
           <div className="report-head">
             <div>
-              <h2>Spent</h2>
+              <h2>{found ? "Spent on what matches" : "Spent"}</h2>
               <p className="hero-total">
                 <Figure cents={r.spent} />
               </p>
@@ -54,29 +144,99 @@ export function Reports({
           </div>
           <Bars key={r.range} buckets={r.buckets} />
         </section>
-        <section className="hero kept">
-          <h2>{r.net < 0 ? "Spent beyond what came in" : "Kept so far"}</h2>
-          <p className="hero-total">
-            <Figure cents={Math.abs(r.net)} />
-          </p>
-          <dl>
-            <div>
-              <dt>Money in</dt>
-              <dd>
-                <Money cents={r.income} />
-              </dd>
-            </div>
-            <div>
-              <dt>Spent</dt>
-              <dd>
-                <Money cents={-r.spent} />
-              </dd>
-            </div>
-          </dl>
-        </section>
-        {r.range === "period" ? <CheckIn /> : <WhereItWent breakdown={r.breakdown} />}
+        {found ? (
+          <Found key={`${query}|${range}`} entries={found} report={r} />
+        ) : (
+          <>
+            <section className="hero kept">
+              <h2>
+                {r.net < 0
+                  ? "Spent beyond what came in"
+                  : range.includes(":")
+                    ? "Kept"
+                    : "Kept so far"}
+              </h2>
+              <p className="hero-total">
+                <Figure cents={Math.abs(r.net)} />
+              </p>
+              <dl>
+                <div>
+                  <dt>Money in</dt>
+                  <dd>
+                    <Money cents={r.income} />
+                  </dd>
+                </div>
+                <div>
+                  <dt>Spent</dt>
+                  <dd>
+                    <Money cents={-r.spent} />
+                  </dd>
+                </div>
+              </dl>
+            </section>
+            {r.range === "period" ? <CheckIn /> : <WhereItWent breakdown={r.breakdown} />}
+          </>
+        )}
       </div>
     </Page>
+  );
+}
+
+const PAGE = 100;
+
+/** The entries a search turned up in the window, newest first. */
+function Found({ entries, report }: { entries: Entry[]; report: Report }) {
+  const { budget, open } = useShell();
+  const [limit, setLimit] = useState(PAGE);
+  const today = dayOf(Date.now(), budget.zone);
+  const list = entries.filter((e) => e.at >= report.start && e.at < report.end);
+
+  return (
+    <section>
+      <p className="muted result-count" role="status">
+        {list.length === 0
+          ? "Nothing matches in this range."
+          : `${list.length} ${list.length === 1 ? "entry" : "entries"}`}
+        {report.income > 0 && `, with ${money(report.income)} coming in`}
+      </p>
+      {list.length > 0 && (
+        <ul className="ledger">
+          {list.slice(0, limit).map((entry) => {
+            const { icon, label } = describeEntry(entry, budget);
+            const first = entry.parts[0]!;
+            return (
+              <li key={entry.id}>
+                <div className="entry">
+                  <Tile icon={icon} />
+                  <button
+                    className="entry-name"
+                    onClick={() => open({ kind: "edit", transactionId: first.id })}
+                  >
+                    <b>{entry.name}</b>
+                    <small>
+                      {[shortDay(dayOf(entry.at, budget.zone), today), first.note]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                  </button>
+                  <span className="entry-envelope">
+                    <span className="muted">{label}</span>
+                  </span>
+                  <span className={`entry-amount ${entry.total > 0 ? "pos" : ""}`}>
+                    <Money cents={entry.total} signed />
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {list.length > limit && (
+        <button className="more" onClick={() => setLimit(limit + PAGE)}>
+          Show earlier entries
+        </button>
+      )}
+    </section>
   );
 }
 
